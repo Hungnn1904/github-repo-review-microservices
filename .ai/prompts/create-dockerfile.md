@@ -37,7 +37,7 @@ Optimize for:
 ```
 Generate a production-ready Dockerfile for a Python/FastAPI application.
 
-Service location: services/service-a/
+Service location: services/repo-fetcher-service/
 Entry point: uvicorn src.main:app --host 0.0.0.0 --port 5000
 Port: 5000
 ```

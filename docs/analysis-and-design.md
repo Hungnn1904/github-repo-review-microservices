@@ -14,12 +14,13 @@
 
 ### 1.1 Business Process Definition
 
-Describe or diagram the high-level Business Process to be automated.
+**Domain**: Developer tools and code quality automation
 
-- **Domain**: *(fill in)*
-- **Business Process**: *(fill in)*
-- **Actors**: *(fill in)*
-- **Scope**: *(fill in)*
+**Business Process**: A user submits a public GitHub repository URL and receives a structured review report that summarizes repo metadata, delivery signals, activity, and AI-backed quality recommendations.
+
+**Actors**: Repository owner, reviewer, frontend user, API Gateway, repo fetcher service, analyzer service, report store service, GitHub API, Gemini API
+
+**Scope**: Public GitHub repositories only; the system inspects metadata and structure, reviews the snapshot, persists reports, and displays historical comparisons.
 
 **Process Diagram:**
 
@@ -27,24 +28,20 @@ Describe or diagram the high-level Business Process to be automated.
 
 ### 1.2 Existing Automation Systems
 
-List existing systems, databases, or legacy logic related to this process.
-
 | System Name | Type | Current Role | Interaction Method |
 |-------------|------|--------------|-------------------|
-|             |      |              |                   |
-
-> If none exist, state: *"None — the process is currently performed manually."*
+| GitHub API | External service | Repository metadata, commits, issues, PRs, languages | REST/HTTP |
+| Gemini API | External AI service | Generates natural-language review insights | REST/HTTP |
+| None for internal automation | N/A | The review workflow is currently manual without this system | N/A |
 
 ### 1.3 Non-Functional Requirements
 
-Non-functional requirements serve as input for identifying Utility Service and Microservice Candidates in step 2.7.
-
-| Requirement    | Description |
-|----------------|-------------|
-| Performance    |             |
-| Security       |             |
-| Scalability    |             |
-| Availability   |             |
+| Requirement | Description |
+|-------------|-------------|
+| Performance | A review request should complete in a single user action with intermediate progress visible in the dashboard. |
+| Security | API keys must be provided through environment variables; the system only accepts public repositories. |
+| Scalability | The gateway and services should remain stateless enough to scale horizontally; report history is persisted separately. |
+| Availability | If Gemini is unavailable, the analyzer falls back to heuristic scoring so the system still returns a result. |
 
 ---
 
@@ -52,51 +49,61 @@ Non-functional requirements serve as input for identifying Utility Service and M
 
 ### 2.1 Decompose Business Process & 2.2 Filter Unsuitable Actions
 
-Decompose the process from 1.1 into granular actions. Mark actions unsuitable for service encapsulation.
-
 | # | Action | Actor | Description | Suitable? |
 |---|--------|-------|-------------|-----------|
-|   |        |       |             | ✅ / ❌    |
+| 1 | Enter repo URL | User | User submits a public GitHub repository URL | ✅ |
+| 2 | Validate request | Gateway | Validate URL format and input payload | ✅ |
+| 3 | Fetch repo metadata | repo-fetcher-service | Read repo metadata, README, languages, commits, issues, PRs | ✅ |
+| 4 | Inspect repository structure | repo-fetcher-service | Capture top-level folders, file tree sample, CI and Docker signals | ✅ |
+| 5 | Generate review analysis | analyzer-service | Score the repo and produce strengths, risks, recommendations | ✅ |
+| 6 | Persist report | report-store-service | Store snapshot and analysis for later comparison | ✅ |
+| 7 | Review final report | User | Read score and recommendations in the dashboard | ✅ |
 
-> Actions marked ❌: manual-only, require human judgment, or cannot be encapsulated as a service.
+> The flow remains a single automated journey. The only manual step is the user providing the URL.
 
 ### 2.3 Entity Service Candidates
 
-Identify business entities and group reusable (agnostic) actions into Entity Service Candidates.
-
 | Entity | Service Candidate | Agnostic Actions |
 |--------|-------------------|------------------|
-|        |                   |                  |
+| Repository Snapshot | repo-fetcher-service | Validate repo URL, fetch repo metadata, fetch README, fetch languages, inspect tree |
+| Review Report | report-store-service | Create report, list reports, get report detail, compare reports |
 
 ### 2.4 Task Service Candidate
 
-Group process-specific (non-agnostic) actions into a Task Service Candidate.
-
 | Non-agnostic Action | Task Service Candidate |
 |---------------------|------------------------|
-|                     |                        |
+| Score repository quality from fetched signals | analyzer-service |
+| Produce human-readable recommendations and risk summary | analyzer-service |
+| Fall back to heuristic scoring if Gemini is unavailable | analyzer-service |
 
 ### 2.5 Identify Resources
 
-Map entities/processes to REST URI Resources.
-
 | Entity / Process | Resource URI |
 |------------------|--------------|
-|                  |              |
+| Repository snapshot | `/repos/inspect` |
+| Analysis run | `/analyze` |
+| Report collection | `/reports` |
+| Report detail | `/reports/{report_id}` |
+| Report comparison | `/reports/compare` |
 
 ### 2.6 Associate Capabilities with Resources and Methods
 
 | Service Candidate | Capability | Resource | HTTP Method |
 |-------------------|------------|----------|-------------|
-|                   |            |          |             |
+| repo-fetcher-service | Inspect public repository | `/repos/inspect` | POST |
+| analyzer-service | Analyze repository snapshot | `/analyze` | POST |
+| analyzer-service | List analysis runs | `/analysis` | GET |
+| report-store-service | Create report | `/reports` | POST |
+| report-store-service | Read report history | `/reports` | GET |
+| report-store-service | Compare reports | `/reports/compare` | GET |
 
 ### 2.7 Utility Service & Microservice Candidates
 
-Based on Non-Functional Requirements (1.3) and Processing Requirements, identify cross-cutting utility logic or logic requiring high autonomy/performance.
-
 | Candidate | Type (Utility / Microservice) | Justification |
 |-----------|-------------------------------|---------------|
-|           |                               |               |
+| GitHub API integration | Utility | External data acquisition, reusable across repository inspection scenarios |
+| Gemini review engine | Utility | Cross-cutting AI analysis capability with a free-tier fallback path |
+| Report persistence | Microservice | Owns historical data and comparison logic independently |
 
 ### 2.8 Service Composition Candidates
 
@@ -105,17 +112,19 @@ Interaction diagram showing how Service Candidates collaborate to fulfill the bu
 ```mermaid
 sequenceDiagram
     participant Client
-    participant TaskService
-    participant EntityServiceA
-    participant EntityServiceB
-    participant UtilityService
+    participant Gateway
+    participant ServiceA as Repo Fetcher
+    participant ServiceB as Analyzer
+    participant ServiceC as Report Store
 
-    Client->>TaskService: (fill in)
-    TaskService->>EntityServiceA: (fill in)
-    EntityServiceA-->>TaskService: (fill in)
-    TaskService->>EntityServiceB: (fill in)
-    EntityServiceB-->>TaskService: (fill in)
-    TaskService-->>Client: (fill in)
+    Client->>Gateway: Submit repository URL
+    Gateway->>ServiceA: Inspect repository
+    ServiceA-->>Gateway: Return snapshot
+    Gateway->>ServiceB: Analyze snapshot
+    ServiceB-->>Gateway: Return analysis
+    Gateway->>ServiceC: Store report
+    ServiceC-->>Gateway: Return saved report
+    Gateway-->>Client: Return dashboard payload
 ```
 
 ---
@@ -125,41 +134,76 @@ sequenceDiagram
 ### 3.1 Uniform Contract Design
 
 Service Contract specification for each service. Full OpenAPI specs:
-- [`docs/api-specs/service-a.yaml`](api-specs/service-a.yaml)
-- [`docs/api-specs/service-b.yaml`](api-specs/service-b.yaml)
+- [`docs/api-specs/repo-fetcher-service.yaml`](api-specs/repo-fetcher-service.yaml)
+- [`docs/api-specs/analyzer-service.yaml`](api-specs/analyzer-service.yaml)
+- [`docs/api-specs/report-store-service.yaml`](api-specs/report-store-service.yaml)
 
-**Service A:**
-
-| Endpoint | Method | Media Type | Response Codes |
-|----------|--------|------------|----------------|
-|          |        |            |                |
-
-**Service B:**
+**repo-fetcher-service:**
 
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
-|          |        |            |                |
+| `/health` | GET | application/json | 200 |
+| `/repos/inspect` | POST | application/json | 200, 400, 502 |
+
+**analyzer-service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+| `/health` | GET | application/json | 200 |
+| `/analyze` | POST | application/json | 200, 400, 502 |
+| `/analysis` | GET | application/json | 200 |
+
+**report-store-service:**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+| `/health` | GET | application/json | 200 |
+| `/reports` | POST | application/json | 200, 400 |
+| `/reports` | GET | application/json | 200 |
+| `/reports/{report_id}` | GET | application/json | 200, 404 |
+| `/reports/compare` | GET | application/json | 200, 404 |
 
 ### 3.2 Service Logic Design
 
 Internal processing flow for each service.
 
-**Service A:**
+**repo-fetcher-service:**
 
 ```mermaid
 flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
+    A[Receive inspect request] --> B{Validate URL}
+    B -->|Valid| C[Check cache]
+    C --> D{Cache hit?}
+    D -->|Yes| E[Return cached snapshot]
+    D -->|No| F[Call GitHub API]
+    F --> G[Build snapshot]
+    G --> H[(Save cache)]
+    H --> I[Return snapshot]
+    B -->|Invalid| J[Return 4xx Error]
 ```
 
-**Service B:**
+**analyzer-service:**
 
 ```mermaid
 flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
+    A[Receive analysis request] --> B{Snapshot present?}
+    B -->|No| C[Return 4xx Error]
+    B -->|Yes| D{Gemini key configured?}
+    D -->|Yes| E[Call Gemini API]
+    D -->|No| F[Use heuristic scoring]
+    E --> G{Valid JSON?}
+    G -->|Yes| H[(Save analysis run)]
+    G -->|No| F
+    F --> H
+    H --> I[Return analysis]
+```
+
+**report-store-service:**
+
+```mermaid
+flowchart TD
+    A[Receive report payload] --> B{Valid?}
+    B -->|Yes| C[(Save report to SQLite)]
+    C --> D[Return persisted report]
+    B -->|No| E[Return 4xx Error]
 ```

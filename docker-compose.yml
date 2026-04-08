@@ -18,15 +18,18 @@ services:
     build: ./gateway
     ports:
       - "${GATEWAY_PORT:-8080}:8000"
+    env_file:
+      - .env
     depends_on:
-      - service-a
-      - service-b
+      - repo-fetcher-service
+      - analyzer-service
+      - report-store-service
     networks:
       - app-network
 
-  # ─── Service A ───────────────────────────────────
-  service-a:
-    build: ./services/service-a
+  # ─── Repo Fetcher Service ────────────────────────
+  repo-fetcher-service:
+    build: ./services/repo-fetcher-service
     ports:
       - "${SERVICE_A_PORT:-5001}:5000"
     env_file:
@@ -39,11 +42,21 @@ services:
     #   timeout: 10s
     #   retries: 3
 
-  # ─── Service B ───────────────────────────────────
-  service-b:
-    build: ./services/service-b
+  # ─── Analyzer Service ────────────────────────────
+  analyzer-service:
+    build: ./services/analyzer-service
     ports:
       - "${SERVICE_B_PORT:-5002}:5000"
+    env_file:
+      - .env
+    networks:
+      - app-network
+
+  # ─── Report Store Service ────────────────────────
+  report-store-service:
+    build: ./services/report-store-service
+    ports:
+      - "${SERVICE_C_PORT:-5003}:5000"
     env_file:
       - .env
     networks:
@@ -63,24 +76,6 @@ services:
   #   networks:
   #     - app-network
 
-  # redis:
-  #   image: redis:7-alpine
-  #   ports:
-  #     - "6379:6379"
-  #   networks:
-  #     - app-network
-
-  # rabbitmq:
-  #   image: rabbitmq:3-management-alpine
-  #   ports:
-  #     - "5672:5672"
-  #     - "15672:15672"
-  #   networks:
-  #     - app-network
-
 networks:
   app-network:
     driver: bridge
-
-# volumes:
-#   db-data:

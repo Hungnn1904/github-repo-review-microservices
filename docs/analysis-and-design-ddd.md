@@ -1,12 +1,12 @@
 # Analysis and Design — Domain-Driven Design Approach
 
-> **Alternative to**: [`analysis-and-design.md`](analysis-and-design.md) (SOA/Erl approach).
-> Choose **one** approach, not both. Use this if your team prefers discovering service boundaries through domain events rather than process decomposition.
+> Alternative to [`analysis-and-design.md`](analysis-and-design.md).
+> Use this version if you want to explain the same system from a bounded-context perspective instead of a process-decomposition perspective.
 
 **References:**
 1. *Domain-Driven Design: Tackling Complexity in the Heart of Software* — Eric Evans
 2. *Microservices Patterns: With Examples in Java* — Chris Richardson
-3. *Bài tập — Phát triển phần mềm hướng dịch vụ* — Hung Dang (available in Vietnamese)
+3. *Bài tập — Phát triển phần mềm hướng dịch vụ* — Hung Dang
 
 ---
 
@@ -14,33 +14,42 @@
 
 ### 1.1 Business Process Definition
 
-Describe or diagram the high-level Business Process to be automated.
+**Domain**: Developer tooling and repository quality review
 
-- **Domain**: *(fill in)*
-- **Business Process**: *(fill in)*
-- **Actors**: *(fill in)*
-- **Scope**: *(fill in)*
+**Business Process**: A user submits a public GitHub repository URL, the system inspects the repository, analyzes quality signals, stores the report, and lets the user compare results over time.
+
+**Actors**: Frontend user, API Gateway, repo-fetcher-service, analyzer-service, report-store-service, GitHub API, Gemini API
+
+**Scope**: Public repositories only; the system captures metadata, structure, activity, analysis results, and historical reports.
 
 **Process Diagram:**
 
-*(Insert BPMN, flowchart, or image into `docs/asset/` and reference here)*
+```mermaid
+flowchart LR
+    U[User] --> G[Gateway]
+    G --> R[repo-fetcher-service]
+    G --> A[analyzer-service]
+    G --> S[report-store-service]
+    R --> GH[GitHub API]
+    A --> AI[Gemini API]
+```
 
 ### 1.2 Existing Automation Systems
 
 | System Name | Type | Current Role | Interaction Method |
 |-------------|------|--------------|-------------------|
-|             |      |              |                   |
-
-> If none exist, state: *"None — the process is currently performed manually."*
+| GitHub API | External service | Repository metadata, README, tree, issues, commits, PRs | REST/HTTP |
+| Gemini API | External service | AI-backed review generation | REST/HTTP |
+| Internal review workflow | Manual process | Replaced by this application | N/A |
 
 ### 1.3 Non-Functional Requirements
 
-| Requirement    | Description |
-|----------------|-------------|
-| Performance    |             |
-| Security       |             |
-| Scalability    |             |
-| Availability   |             |
+| Requirement | Description |
+|-------------|-------------|
+| Performance | A single review request should complete in one user action with visible feedback in the dashboard. |
+| Security | Secrets must come from environment variables; the system only accepts public repositories. |
+| Scalability | Services should stay stateless enough to scale independently; persistence is isolated per service. |
+| Availability | If Gemini is unavailable, the analyzer falls back to deterministic heuristic scoring. |
 
 ---
 
@@ -48,52 +57,56 @@ Describe or diagram the high-level Business Process to be automated.
 
 ### 2.1 Event Storming — Domain Events
 
-List Domain Events in chronological order as they occur in the business process.
-Format: past tense (e.g., "OrderPlaced", "PaymentReceived").
-
 | # | Domain Event | Triggered By | Description |
 |---|-------------|--------------|-------------|
-|   |             |              |             |
+| 1 | RepoUrlSubmitted | User | A public GitHub repository URL is submitted. |
+| 2 | RepositorySnapshotCollected | repo-fetcher-service | Repository metadata and structure are captured. |
+| 3 | RepositoryAnalyzed | analyzer-service | The snapshot is scored and summarized. |
+| 4 | ReportStored | report-store-service | The analysis result is persisted for later history and comparison. |
+| 5 | ReportsCompared | report-store-service | Two saved reports are compared for score and activity deltas. |
 
 ### 2.2 Commands and Actors
 
-What Commands trigger those Domain Events, and who issues them?
-
 | Command | Actor | Triggers Event(s) |
 |---------|-------|--------------------|
-|         |       |                    |
+| SubmitRepoUrl | User | RepoUrlSubmitted |
+| InspectRepository | Gateway / repo-fetcher-service | RepositorySnapshotCollected |
+| AnalyzeSnapshot | Gateway / analyzer-service | RepositoryAnalyzed |
+| StoreReport | Gateway / report-store-service | ReportStored |
+| CompareReports | User / Gateway | ReportsCompared |
 
 ### 2.3 Aggregates
 
-Group related Commands and Events around the business entities (Aggregates) they operate on.
-
 | Aggregate | Commands | Domain Events | Owned Data |
 |-----------|----------|---------------|------------|
-|           |          |               |            |
+| RepositorySnapshot | InspectRepository | RepositorySnapshotCollected | repo metadata, README excerpt, tree sample, activity metrics |
+| AnalysisRun | AnalyzeSnapshot | RepositoryAnalyzed | score, rubric version, strengths, risks, recommendations |
+| Report | StoreReport, CompareReports | ReportStored, ReportsCompared | snapshot, analysis, timestamps, comparison history |
 
 ### 2.4 Bounded Contexts
 
-Draw boundaries around Aggregates that belong to the same business context. Each Bounded Context = one potential service.
-
 | Bounded Context | Aggregates | Responsibility |
 |-----------------|------------|----------------|
-|                 |            |                |
+| Repository Inspection | RepositorySnapshot | Collect GitHub data and normalize it into a reusable snapshot. |
+| Analysis | AnalysisRun | Apply AI-backed or heuristic review logic and produce a stable score model. |
+| Report History | Report | Persist final reports and compare saved runs. |
 
 ### 2.5 Context Map
 
-Show relationships between Bounded Contexts.
-
 ```mermaid
 graph LR
-    BC1[Context A] -- "relationship" --> BC2[Context B]
-    BC1 -- "relationship" --> BC3[Context C]
+    GW[Gateway] --> RI[Repository Inspection]
+    GW --> AN[Analysis]
+    GW --> RH[Report History]
+    RI --> GH[GitHub API]
+    AN --> AI[Gemini API]
 ```
-
-**Relationship types:** Upstream/Downstream, Customer/Supplier, Conformist, Anti-Corruption Layer (ACL), Shared Kernel, Open Host Service (OHS), Published Language.
 
 | Upstream | Downstream | Relationship Type |
 |----------|------------|-------------------|
-|          |            |                   |
+| Repository Inspection | Analysis | Published Language / OHS |
+| Analysis | Report History | Customer/Supplier |
+| Gateway | All contexts | Orchestrator / Facade |
 
 ---
 
@@ -101,43 +114,75 @@ graph LR
 
 ### 3.1 Uniform Contract Design
 
-Service Contract specification for each Bounded Context / service.
 Full OpenAPI specs:
-- [`docs/api-specs/service-a.yaml`](api-specs/service-a.yaml)
-- [`docs/api-specs/service-b.yaml`](api-specs/service-b.yaml)
+- [`docs/api-specs/repo-fetcher-service.yaml`](api-specs/repo-fetcher-service.yaml)
+- [`docs/api-specs/analyzer-service.yaml`](api-specs/analyzer-service.yaml)
+- [`docs/api-specs/report-store-service.yaml`](api-specs/report-store-service.yaml)
 
-**Service A:**
-
-| Endpoint | Method | Media Type | Response Codes |
-|----------|--------|------------|----------------|
-|          |        |            |                |
-
-**Service B:**
+**repo-fetcher-service**
 
 | Endpoint | Method | Media Type | Response Codes |
 |----------|--------|------------|----------------|
-|          |        |            |                |
+| `/health` | GET | application/json | 200 |
+| `/repos/inspect` | POST | application/json | 200, 400, 502 |
+
+**analyzer-service**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+| `/health` | GET | application/json | 200 |
+| `/analyze` | POST | application/json | 200, 400, 502 |
+| `/analysis` | GET | application/json | 200 |
+
+**report-store-service**
+
+| Endpoint | Method | Media Type | Response Codes |
+|----------|--------|------------|----------------|
+| `/health` | GET | application/json | 200 |
+| `/reports` | POST | application/json | 200, 400 |
+| `/reports` | GET | application/json | 200 |
+| `/reports/{report_id}` | GET | application/json | 200, 404 |
+| `/reports/compare` | GET | application/json | 200, 404 |
 
 ### 3.2 Service Logic Design
 
-Internal processing flow for each service.
-
-**Service A:**
+**repo-fetcher-service**
 
 ```mermaid
 flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
+    A[Receive inspect request] --> B{Validate URL}
+    B -->|Valid| C[Check cache]
+    C --> D{Cache hit?}
+    D -->|Yes| E[Return cached snapshot]
+    D -->|No| F[Call GitHub API]
+    F --> G[Build snapshot]
+    G --> H[(Save cache)]
+    H --> I[Return snapshot]
+    B -->|Invalid| J[Return 4xx Error]
 ```
 
-**Service B:**
+**analyzer-service**
 
 ```mermaid
 flowchart TD
-    A[Receive Request] --> B{Validate?}
-    B -->|Valid| C[(Process / DB)]
-    B -->|Invalid| D[Return 4xx Error]
-    C --> E[Return Response]
+    A[Receive analysis request] --> B{Snapshot present?}
+    B -->|No| C[Return 4xx Error]
+    B -->|Yes| D{Gemini available?}
+    D -->|Yes| E[Call Gemini API]
+    D -->|No| F[Use heuristic scoring]
+    E --> G{Valid JSON?}
+    G -->|Yes| H[(Save analysis run)]
+    G -->|No| F
+    F --> H
+    H --> I[Return analysis]
+```
+
+**report-store-service**
+
+```mermaid
+flowchart TD
+    A[Receive report payload] --> B{Valid?}
+    B -->|Yes| C[(Save report to SQLite)]
+    C --> D[Return persisted report]
+    B -->|No| E[Return 4xx Error]
 ```

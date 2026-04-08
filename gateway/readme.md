@@ -2,43 +2,38 @@
 
 ## Overview
 
-The API Gateway serves as the single entry point for all client requests. It routes incoming requests to the appropriate backend microservice.
+The gateway is the single public entry point. It coordinates the full review flow:
+1. fetch repository metadata from repo-fetcher-service
+2. analyze the snapshot in analyzer-service
+3. store the report in report-store-service
 
 ## Responsibilities
 
-- **Request routing**: Forward requests to the correct service
-- **Load balancing**: Distribute traffic (if applicable)
-- **Authentication**: Validate tokens/credentials (optional)
-- **Rate limiting**: Protect services from overload (optional)
-- **CORS handling**: Allow frontend cross-origin requests
-- **Request/Response transformation**: Modify headers, paths as needed
+- request orchestration
+- CORS handling for the frontend
+- upstream error normalization
+- report lookup and comparison proxying
 
 ## Tech Stack
 
-| Component  | Choice             |
-|------------|--------------------|
-| Approach   | *(e.g., Nginx, Express, FastAPI, Kong, Traefik)* |
+| Component | Choice |
+|-----------|--------|
+| Framework | FastAPI |
 
 ## Routing Table
 
-| External Path        | Target Service | Internal URL                   |
-|----------------------|----------------|--------------------------------|
-| `/api/service-a/*`   | Service A      | `http://service-a:5000/*`      |
-| `/api/service-b/*`   | Service B      | `http://service-b:5000/*`      |
+| External Path | Target Service | Internal URL |
+|---------------|----------------|--------------|
+| `/api/analyze` | Orchestrated flow | `repo-fetcher-service` -> `analyzer-service` -> `report-store-service` |
+| `/api/reports/*` | report-store-service | `http://report-store-service:5000/*` |
 
 ## Running
 
 ```bash
-# From project root
 docker compose up gateway --build
 ```
 
-## Configuration
-
-The gateway uses Docker Compose networking. Services are accessible by their
-service names defined in `docker-compose.yml` (e.g., `service-a`, `service-b`).
-
 ## Notes
 
-- Use service names (not `localhost`) for upstream URLs inside Docker
-- The gateway exposes port 8080 to the host
+- Use service names, not `localhost`, for upstream URLs inside Docker.
+- The gateway exposes port 8080 to the host.

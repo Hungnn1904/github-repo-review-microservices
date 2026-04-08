@@ -1,53 +1,36 @@
-# Getting Started — Starter Template Guide
+# Getting Started
 
-> This file explains **how to use this starter template**. It is not part of your project deliverable.
-> After completing setup, your project documentation lives in [`README.md`](README.md).
+This project is ready to run as a Docker Compose application. The main deliverable is documented in [`README.md`](README.md); use this file as the practical setup guide.
 
 ---
 
 ## Prerequisites
 
-- [Docker Desktop](https://docs.docker.com/get-docker/) (includes Docker Compose)
+- [Docker Desktop](https://docs.docker.com/get-docker/) with Docker Compose
 - [Git](https://git-scm.com/)
-- An AI coding tool (recommended): [GitHub Copilot](https://github.com/features/copilot), [Cursor](https://cursor.sh), or [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
+- Optional: a GitHub token and Gemini API key for richer analysis results
 
 ---
 
 ## Quick Start
 
 ```bash
-# 1. Fork this repository on GitHub
-#    Go to https://github.com/hungdn1701/microservices-assignment-starter
-#    Click "Fork" → create fork under your account or team organization
-
-# 2. Clone YOUR fork (not the original)
-git clone https://github.com/<your-username>/microservices-assignment-starter.git
-cd microservices-assignment-starter
-
-# 2. Initialize the project
-bash scripts/init.sh
-# Or manually:
+git clone https://github.com/jnp2018/e02-mid-project-148.git
+cd e02-mid-project-148
 cp .env.example .env
-
-# 3. Build and run all services
 docker compose up --build
-
-# 4. Verify services are running
-curl http://localhost:8080   # Gateway
-curl http://localhost:5001   # Service A
-curl http://localhost:5002   # Service B
-curl http://localhost:3000   # Frontend
 ```
 
-### Using Make (optional)
+If you are using Windows PowerShell, `cp` also works as an alias for `Copy-Item`.
+
+### Verify
 
 ```bash
-make help      # Show all available commands
-make init      # Initialize project
-make up        # Build and start all services
-make down      # Stop all services
-make logs      # View logs
-make clean     # Remove everything
+curl http://localhost:8080/health
+curl http://localhost:5001/health
+curl http://localhost:5002/health
+curl http://localhost:5003/health
+curl http://localhost:3000
 ```
 
 ---
@@ -55,143 +38,72 @@ make clean     # Remove everything
 ## Project Structure
 
 ```
-microservices-assignment-starter/
-├── README.md                       # Project overview (edit this)
-├── GETTING_STARTED.md              # This file — starter template guide
-├── .env.example                    # Environment variable template
-├── docker-compose.yml              # Multi-container orchestration
-├── Makefile                        # Common development commands
-│
-├── docs/                           # Documentation
-│   ├── analysis-and-design.md      # Approach 1: SOA/Erl analysis & design
-│   ├── analysis-and-design-ddd.md  # Approach 2: Strategic DDD analysis & design
-│   ├── architecture.md             # Architecture patterns & deployment
-│   ├── asset/                      # Images, diagrams, visual assets
-│   └── api-specs/                  # OpenAPI 3.0 specifications
-│       ├── service-a.yaml
-│       └── service-b.yaml
-│
-├── frontend/                       # Frontend application
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
-│
-├── gateway/                        # API Gateway
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
-│
-├── services/                       # Backend microservices
-│   ├── service-a/
-│   │   ├── Dockerfile
-│   │   ├── readme.md
-│   │   └── src/
-│   └── service-b/
-│       ├── Dockerfile
-│       ├── readme.md
-│       └── src/
-│
-├── scripts/                        # Utility scripts
-│   └── init.sh
-│
-└── .ai/                            # AI-assisted development
-    ├── AGENTS.md                   # Agent instructions (source of truth)
-    ├── vibe-coding-guide.md        # Vibe coding guide
-    └── prompts/                    # Reusable prompt templates
+e02-mid-project-148/
+├── README.md
+├── GETTING_STARTED.md
+├── docker-compose.yml
+├── .env.example
+├── docs/
+│   ├── analysis-and-design.md
+│   ├── analysis-and-design-ddd.md
+│   ├── architecture.md
+│   └── api-specs/
+│       ├── repo-fetcher-service.yaml
+│       ├── analyzer-service.yaml
+│       └── report-store-service.yaml
+├── frontend/
+├── gateway/
+└── services/
+    ├── repo-fetcher-service/
+    ├── analyzer-service/
+    └── report-store-service/
 ```
 
 ---
 
 ## Recommended Workflow
 
-### Phase 1: Analysis & Design
-- [ ] Read and understand this starter template
-- [ ] Choose your business domain and use case
-- [ ] Choose **one** analysis approach and complete it:
-  - **Approach 1 — SOA (Erl)**: [`docs/analysis-and-design.md`](docs/analysis-and-design.md) — step-by-step process decomposition
-  - **Approach 2 — Strategic DDD**: [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md) — domain events and bounded contexts
+### 1. Configure Environment
 
-### Phase 2: Architecture & API Design
-- [ ] Select patterns and complete [`docs/architecture.md`](docs/architecture.md)
-- [ ] Define APIs in [`docs/api-specs/`](docs/api-specs/)
+- Copy `.env.example` to `.env`
+- Fill in `GITHUB_TOKEN` if you want higher GitHub API limits
+- Fill in `GEMINI_API_KEY` if you want Gemini-backed scoring
 
-### Phase 3: Implementation
-- [ ] Choose tech stack for each service
-- [ ] Update Dockerfiles
-- [ ] Implement `GET /health` in every service
-- [ ] Implement business logic and API endpoints
-- [ ] Configure Gateway routing
-- [ ] Build frontend
+### 2. Run the Stack
 
-### Phase 4: Documentation & Finalization
-- [ ] Verify `docker compose up --build` works end-to-end
-- [ ] Update [`README.md`](README.md) with your project details
-- [ ] Update each service's `readme.md`
+- Start everything with `docker compose up --build`
+- Use `docker compose ps` to confirm containers are healthy
+- Use service names, not `localhost`, for internal calls
 
----
+### 3. Review the Output
 
-## Submission Checklist
+- Open the frontend on port `3000`
+- Submit a public GitHub repo URL
+- Check the score, scoring criteria, report history, and comparison panel
 
-> Use this checklist before submitting your assignment.
+### 4. Keep Docs in Sync
 
-- [ ] `README.md` updated with team info and service descriptions
-- [ ] All services start with `docker compose up --build`
-- [ ] Every service has a working `GET /health` endpoint
-- [ ] [`docs/analysis-and-design.md`](docs/analysis-and-design.md) completed
-- [ ] [`docs/architecture.md`](docs/architecture.md) completed
-- [ ] OpenAPI specs in `docs/api-specs/` match implementation
-- [ ] Each service has its own `readme.md`
-- [ ] Code is clean, organized, and follows chosen language conventions
+- Update [`docs/analysis-and-design.md`](docs/analysis-and-design.md) or [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md)
+- Update [`docs/architecture.md`](docs/architecture.md)
+- Update each service `readme.md` if its behavior changes
 
 ---
 
-## AI-Assisted Development (Vibe Coding)
+## Common Commands
 
-This repo is pre-configured for AI-powered development:
-
-| Tool | Config File |
-|------|-------------|
-| GitHub Copilot | `.github/copilot-instructions.md` |
-| Cursor | `.cursorrules` |
-| Claude Code | `CLAUDE.md` |
-
-All config files point to [`.ai/AGENTS.md`](.ai/AGENTS.md) as the single source of truth.
-Prompt templates: [`.ai/prompts/`](.ai/prompts/).
-
-> Full guide: [`.ai/vibe-coding-guide.md`](.ai/vibe-coding-guide.md)
-
----
-
-## Git Workflow
-
-```
-main
- └── feature/service-a-endpoints    ← each member works on a feature branch
- └── feature/gateway-routing
- └── feature/frontend-ui
+```bash
+docker compose up --build
+docker compose ps
+docker compose logs -f gateway
+docker compose logs -f analyzer-service
+docker compose down
 ```
 
-1. Create a branch: `git checkout -b feature/<description>`
-2. Commit often with meaningful messages
-3. Push and open a Pull Request to `main`
-4. Review as a team, then merge
-
 ---
 
-## Development Guidelines
+## Notes
 
-- **Health checks**: Every service MUST expose `GET /health` → `{"status": "ok"}`
-- **Environment**: Use `.env` for configuration, never hardcode secrets
-- **Networking**: Services communicate via Docker Compose DNS (use service names, not `localhost`)
-- **API specs**: Keep OpenAPI specs in sync with implementation
-- **Git**: Use branches, meaningful commit messages, commit often
-
----
-
-## Template Author
-
-This starter template was created by **Hung Dang**.
-- Email: hungdn@ptit.edu.vn
-- GitHub: [hungdn1701](https://github.com/hungdn1701)
-
-Good luck! 💪🚀
+- The gateway is the single public entry point.
+- All services expose `GET /health`.
+- The analyzer falls back to heuristic scoring if Gemini is unavailable.
+- The project is designed to run inside Docker, not directly on the host.

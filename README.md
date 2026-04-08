@@ -1,10 +1,6 @@
-# Project Name
+# GitHub Code Review Agent
 
-[![Stars](https://img.shields.io/github/stars/hungdn1701/microservices-assignment-starter?style=social)](https://github.com/hungdn1701/microservices-assignment-starter/stargazers)
-[![Forks](https://img.shields.io/github/forks/hungdn1701/microservices-assignment-starter?style=social)](https://github.com/hungdn1701/microservices-assignment-starter/network/members)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-
-> Brief description of the business process being automated and the service-oriented solution.
+> A microservices system that inspects a public GitHub repository, analyzes its codebase quality, and stores review reports for comparison over time.
 
 > **New to this repo?** See [`GETTING_STARTED.md`](GETTING_STARTED.md) for setup instructions and workflow guide.
 
@@ -20,7 +16,7 @@
 
 ## Business Process
 
-*(Summarize the business process being automated — domain, actors, scope)*
+User submits a public GitHub repo URL. The gateway orchestrates repository inspection, AI-assisted analysis, and report persistence. The frontend then renders the score, findings, and historical comparisons.
 
 ---
 
@@ -30,18 +26,21 @@
 graph LR
     U[User] --> FE[Frontend :3000]
     FE --> GW[API Gateway :8080]
-    GW --> SA[Service A :5001]
-    GW --> SB[Service B :5002]
-    SA --> DB1[(Database A)]
-    SB --> DB2[(Database B)]
+    GW --> SA[repo-fetcher-service :5001]
+    GW --> SB[analyzer-service :5002]
+    GW --> SC[report-store-service :5003]
+    SA --> DB1[(SQLite Cache)]
+    SB --> DB2[(SQLite Analysis Log)]
+    SC --> DB3[(SQLite Reports)]
 ```
 
-| Component     | Responsibility | Tech Stack | Port |
-|---------------|----------------|------------|------|
-| **Frontend**  |                |            | 3000 |
-| **Gateway**   |                |            | 8080 |
-| **Service A** |                |            | 5001 |
-| **Service B** |                |            | 5002 |
+| Component | Responsibility | Tech Stack | Port |
+|-----------|----------------|------------|------|
+| Frontend | Dashboard, repo input, history, comparison | HTML/CSS/JavaScript | 3000 |
+| Gateway | Orchestrates the review flow | FastAPI | 8080 |
+| repo-fetcher-service | Fetches GitHub metadata and repo structure | FastAPI + httpx | 5001 |
+| analyzer-service | Reviews snapshots with AI + advanced heuristics | FastAPI + httpx | 5002 |
+| report-store-service | Persists reports and compares past runs | FastAPI + SQLite | 5003 |
 
 > Full documentation: [`docs/architecture.md`](docs/architecture.md) · [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
 
@@ -50,29 +49,31 @@ graph LR
 ## Getting Started
 
 ```bash
-# Clone and initialize
-git clone <your-repo-url>
-cd <project-folder>
 cp .env.example .env
-
-# Build and run
 docker compose up --build
 ```
+
+Optional but recommended:
+- `GITHUB_TOKEN` to increase GitHub API rate limits
+- `GEMINI_API_KEY` to enable Gemini-backed analysis
+- `GEMINI_MODEL=gemini-flash-latest` for a stable free-tier model alias
 
 ### Verify
 
 ```bash
-curl http://localhost:8080/health   # Gateway
-curl http://localhost:5001/health   # Service A
-curl http://localhost:5002/health   # Service B
+curl http://localhost:8080/health
+curl http://localhost:5001/health
+curl http://localhost:5002/health
+curl http://localhost:5003/health
 ```
 
 ---
 
 ## API Documentation
 
-- [Service A — OpenAPI Spec](docs/api-specs/service-a.yaml)
-- [Service B — OpenAPI Spec](docs/api-specs/service-b.yaml)
+- [repo-fetcher-service — OpenAPI Spec](docs/api-specs/repo-fetcher-service.yaml)
+- [analyzer-service — OpenAPI Spec](docs/api-specs/analyzer-service.yaml)
+- [report-store-service — OpenAPI Spec](docs/api-specs/report-store-service.yaml)
 
 ---
 
@@ -80,5 +81,5 @@ curl http://localhost:5002/health   # Service B
 
 This project uses the [MIT License](LICENSE).
 
-> Template by [Hung Dang](https://github.com/hungdn1701) · [Template guide](GETTING_STARTED.md)
+
 

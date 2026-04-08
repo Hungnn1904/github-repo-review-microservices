@@ -35,7 +35,7 @@ The endpoint should follow existing patterns in the service.
 ## Example
 
 ```
-Add a new API endpoint to service-a:
+Add a new API endpoint to repo-fetcher-service:
 
 Method: POST
 Path: /items/search

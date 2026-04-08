@@ -21,6 +21,6 @@ Run with: `docker compose up --build`
 
 1. Check `docs/api-specs/` before implementing endpoints
 2. Update OpenAPI specs when adding/modifying endpoints
-3. Use service names for inter-service calls (e.g., `http://service-a:5000`)
+3. Use service names for inter-service calls (e.g., `http://repo-fetcher-service:5000`)
 4. Update the service's `readme.md` when changing behavior
 5. Run `docker compose build` to verify changes

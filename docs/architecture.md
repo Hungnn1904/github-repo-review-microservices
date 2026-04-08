@@ -16,15 +16,15 @@ Select patterns based on business/technical justifications from your analysis.
 
 | Pattern | Selected? | Business/Technical Justification |
 |---------|-----------|----------------------------------|
-| API Gateway | | |
-| Database per Service | | |
-| Shared Database | | |
-| Saga | | |
-| Event-driven / Message Queue | | |
-| CQRS | | |
-| Circuit Breaker | | |
-| Service Registry / Discovery | | |
-| Other: ___ | | |
+| API Gateway | Yes | Single public entry point that orchestrates fetch, analyze, and store steps. |
+| Database per Service | Yes | repo-fetcher-service caches snapshots, analyzer-service stores analysis runs, report-store-service stores reports. |
+| Shared Database | No | Each service owns its own data to reduce coupling and preserve autonomy. |
+| Saga | No | The flow is linear and can be completed synchronously without long-lived distributed transactions. |
+| Event-driven / Message Queue | No | Not required for the current single-flow assignment scope. |
+| CQRS | No | The system does not need a separate read model beyond report history. |
+| Circuit Breaker | Optional | Useful if GitHub or Gemini rate limits become unstable, but not essential for the starter implementation. |
+| Service Registry / Discovery | No | Docker Compose service DNS is enough for local deployment. |
+| Other: Backend for Frontend | Yes | The gateway also serves as the orchestration façade for the dashboard. |
 
 > Reference: *Microservices Patterns* — Chris Richardson, chapters on decomposition, data management, and communication patterns.
 
@@ -34,11 +34,14 @@ Select patterns based on business/technical justifications from your analysis.
 
 | Component     | Responsibility | Tech Stack      | Port  |
 |---------------|----------------|-----------------|-------|
-| **Frontend**  |                | *(your choice)* | 3000  |
-| **Gateway**   |                | *(your choice)* | 8080  |
-| **Service A** |                | *(your choice)* | 5001  |
-| **Service B** |                | *(your choice)* | 5002  |
-| **Database**  |                | *(your choice)* | 5432  |
+| **Frontend**  | Dashboard, report history, score visualization | HTML/CSS/JavaScript + Nginx | 3000  |
+| **Gateway**   | Orchestrates the analysis flow and proxies report queries | FastAPI | 8080  |
+| **repo-fetcher-service** | Inspects public GitHub repositories | FastAPI + httpx | 5001  |
+| **analyzer-service** | Scores snapshots and generates recommendations | FastAPI + httpx | 5002  |
+| **report-store-service** | Persists reports and handles comparisons | FastAPI + SQLite | 5003  |
+| **Database A** | Cache storage for repository snapshots | SQLite | local |
+| **Database B** | Analysis run log | SQLite | local |
+| **Database C** | Report history store | SQLite | local |
 
 ---
 
@@ -46,12 +49,13 @@ Select patterns based on business/technical justifications from your analysis.
 
 ### Inter-service Communication Matrix
 
-| From → To     | Service A | Service B | Gateway | Database |
-|---------------|-----------|-----------|---------|----------|
-| **Frontend**  |           |           |         |          |
-| **Gateway**   |           |           |         |          |
-| **Service A** |           |           |         |          |
-| **Service B** |           |           |         |          |
+| From → To     | repo-fetcher-service | analyzer-service | report-store-service | Gateway | Database |
+|---------------|-----------|-----------|-----------|---------|----------|
+| **Frontend**  |           |           |           | Yes | No |
+| **Gateway**   | Yes | Yes | Yes |           | No |
+| **repo-fetcher-service** |           |           |           | No | Yes |
+| **analyzer-service** |           |           |           | No | Yes |
+| **report-store-service** |           |           |           | No | Yes |
 
 ---
 
@@ -63,10 +67,12 @@ Select patterns based on business/technical justifications from your analysis.
 graph LR
     U[User] --> FE[Frontend]
     FE --> GW[API Gateway]
-    GW --> SA[Service A]
-    GW --> SB[Service B]
+    GW --> SA[repo-fetcher-service]
+    GW --> SB[analyzer-service]
+    GW --> SC[report-store-service]
     SA --> DB1[(Database A)]
     SB --> DB2[(Database B)]
+    SC --> DB3[(Database C)]
 ```
 
 ---
@@ -76,3 +82,4 @@ graph LR
 - All services containerized with Docker
 - Orchestrated via Docker Compose
 - Single command: `docker compose up --build`
+- External API keys are injected via environment variables

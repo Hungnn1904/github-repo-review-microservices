@@ -29,7 +29,7 @@ build: ## Rebuild all containers
 logs: ## Tail logs from all services
 	docker compose logs -f
 
-logs-service: ## Tail logs from a specific service (usage: make logs-service s=service-a)
+logs-service: ## Tail logs from a specific service (usage: make logs-service s=repo-fetcher-service)
 	docker compose logs -f $(s)
 
 clean: ## Remove all containers, volumes, and images
@@ -43,5 +43,5 @@ restart: ## Restart all services
 
 test: ## Run tests (customize per your stack)
 	@echo "Add your test commands here"
-	@echo "Example: docker compose exec service-a npm test"
-	@echo "Example: docker compose exec service-a pytest"
+	@echo "Example: docker compose exec repo-fetcher-service npm test"
+	@echo "Example: docker compose exec repo-fetcher-service pytest"

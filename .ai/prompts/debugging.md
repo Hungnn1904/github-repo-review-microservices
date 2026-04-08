@@ -38,23 +38,23 @@ Please:
 
 ```bash
 # View logs for a specific service
-docker compose logs service-a
+docker compose logs repo-fetcher-service
 
 # Follow logs in real-time
-docker compose logs -f service-a
+docker compose logs -f repo-fetcher-service
 
 # Check running containers
 docker compose ps
 
 # Enter a running container
-docker compose exec service-a sh
+docker compose exec repo-fetcher-service sh
 
 # Rebuild a specific service
-docker compose up --build service-a
+docker compose up --build repo-fetcher-service
 
 # Check network connectivity
-docker compose exec service-a ping service-b
+docker compose exec repo-fetcher-service ping analyzer-service
 
 # Check environment variables
-docker compose exec service-a env
+docker compose exec repo-fetcher-service env
 ```

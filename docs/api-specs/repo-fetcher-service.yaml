@@ -1,0 +1,75 @@
+# ============================================
+# Repo Fetcher Service — OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: Repo Fetcher API
+  version: 1.0.0
+  description: Inspect a public GitHub repository and return structured metadata for analysis.
+servers:
+  - url: http://localhost:5001
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /repos/inspect:
+    post:
+      summary: Inspect a GitHub repository
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - repo_url
+              properties:
+                repo_url:
+                  type: string
+                  example: https://github.com/octocat/Hello-World
+                refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Repository snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  source:
+                    type: string
+                    example: live
+                  fetched_at:
+                    type: string
+                    format: date-time
+                  repo_url:
+                    type: string
+                  repo:
+                    type: object
+                  documentation:
+                    type: object
+                  structure:
+                    type: object
+                  activity:
+                    type: object
+                  languages:
+                    type: object
+        '400':
+          description: Invalid repository URL
+        '502':
+          description: GitHub API error
