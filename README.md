@@ -8,9 +8,9 @@
 
 ## Team Members
 
-| Name | Student ID | Role | Contribution |
-|------|------------|------|-------------|
-|      |            |      |             |
+| Name | Student ID |
+|------|------------|
+|Nguyễn Nhật Hưng|B22DCDT148            | 
 
 ---
 
@@ -53,18 +53,17 @@ cp .env.example .env
 docker compose up --build
 ```
 
-Optional but recommended:
-- `GITHUB_TOKEN` to increase GitHub API rate limits
-- `GEMINI_API_KEY` to enable Gemini-backed analysis
-- `GEMINI_MODEL=gemini-flash-latest` for a stable free-tier model alias
+Some noteable .env setting:
+- `GEMINI_API_KEY` Access Google AI Studio to get an api key
+- `GEMINI_MODEL=gemini-flash-latest` My setting while using free-tier
 
 ### Verify
 
 ```bash
-curl http://localhost:8080/health
-curl http://localhost:5001/health
-curl http://localhost:5002/health
-curl http://localhost:5003/health
+http://localhost:8080/health
+http://localhost:5001/health
+http://localhost:5002/health
+http://localhost:5003/health
 ```
 
 ---
@@ -74,12 +73,6 @@ curl http://localhost:5003/health
 - [repo-fetcher-service — OpenAPI Spec](docs/api-specs/repo-fetcher-service.yaml)
 - [analyzer-service — OpenAPI Spec](docs/api-specs/analyzer-service.yaml)
 - [report-store-service — OpenAPI Spec](docs/api-specs/report-store-service.yaml)
-
----
-
-## License
-
-This project uses the [MIT License](LICENSE).
 
 
 
