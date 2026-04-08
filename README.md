@@ -54,6 +54,7 @@ docker compose up --build
 ```
 
 Some noteable .env setting:
+- `GITHUB_TOKEN` In personal access tokens, get a new token (Fine-grained personal access tokens is advisable)
 - `GEMINI_API_KEY` Access Google AI Studio to get an api key
 - `GEMINI_MODEL=gemini-flash-latest` My setting while using free-tier
 
