@@ -1,6 +1,6 @@
 # Getting Started
 
-This project is ready to run as a Docker Compose application. The main deliverable is documented in [`README.md`](README.md); use this file as the practical setup guide.
+Ready to run as a Docker Compose application. The main deliverable is documented in [`README.md`](README.md); use this file as the practical setup guide.
 
 ---
 
@@ -8,7 +8,7 @@ This project is ready to run as a Docker Compose application. The main deliverab
 
 - [Docker Desktop](https://docs.docker.com/get-docker/) with Docker Compose
 - [Git](https://git-scm.com/)
-- Optional: a GitHub token and Gemini API key for richer analysis results
+- GitHub token and Gemini API key.
 
 ---
 
@@ -26,11 +26,11 @@ If you are using Windows PowerShell, `cp` also works as an alias for `Copy-Item`
 ### Verify
 
 ```bash
-curl http://localhost:8080/health
-curl http://localhost:5001/health
-curl http://localhost:5002/health
-curl http://localhost:5003/health
-curl http://localhost:3000
+http://localhost:8080/health
+http://localhost:5001/health
+http://localhost:5002/health
+http://localhost:5003/health
+http://localhost:3000
 ```
 
 ---
