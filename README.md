@@ -10,7 +10,7 @@
 
 | Name | Student ID |
 |------|------------|
-|Nguyễn Nhật Hưng|B22DCDT148            | 
+|Nguyễn Nhật Hưng|B22DCDT148| 
 
 ---
 
@@ -74,6 +74,21 @@ http://localhost:5003/health
 - [repo-fetcher-service — OpenAPI Spec](docs/api-specs/repo-fetcher-service.yaml)
 - [analyzer-service — OpenAPI Spec](docs/api-specs/analyzer-service.yaml)
 - [report-store-service — OpenAPI Spec](docs/api-specs/report-store-service.yaml)
+
+---
+
+## Architecture Choices for Topics 5-9
+
+The repository follows practical choices for the assignment scope:
+
+- **5. Service Gateway & Discovery**: API Gateway is used. Dedicated discovery (Consul/Eureka) is not required because Docker Compose DNS is sufficient.
+- **6. Communication Styles**: Synchronous REST is the default. gRPC and asynchronous messaging are optional for later optimization.
+- **6. Idempotency**: Report creation should support idempotency keys to prevent duplicates on retries.
+- **7. Transactional Messaging & Saga**: Not selected for the current phase because the flow is short and linear.
+- **8. Circuit Breaker & Reliability**: Prioritize timeout, retry, and fallback around GitHub/Gemini calls; add basic circuit-breaker behavior as needed.
+- **9. Observability & Tracing**: Prioritize structured logs and metrics first; distributed tracing can be added in a later iteration.
+
+See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 
 
 

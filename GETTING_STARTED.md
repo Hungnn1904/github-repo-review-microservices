@@ -97,3 +97,16 @@ docker compose down
 
 ## Notes
 - The analyzer falls back to heuristic scoring if Gemini is unavailable.
+
+---
+
+## Reliability and Observability Checklist
+
+Use this lightweight checklist to align with architecture topics 8-9 without overengineering:
+
+- Configure timeouts for outbound HTTP calls (GitHub API, Gemini API, inter-service calls).
+- Retry only transient failures (`429`, `5xx`, connection resets) with a small retry budget.
+- Keep retries idempotent to avoid duplicate writes.
+- Log with a request identifier propagated from gateway to downstream services.
+- Track basic metrics per service: request count, latency, and error rate.
+- Keep `GET /health` healthy and fast for all services.
