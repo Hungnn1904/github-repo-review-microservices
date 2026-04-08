@@ -63,13 +63,13 @@ e02-mid-project-148/
 
 ## Recommended Workflow
 
-### 1. Configure Environment
+### 1. Configure
 
 - Copy `.env.example` to `.env`
 - Fill in `GITHUB_TOKEN` if you want higher GitHub API limits
 - Fill in `GEMINI_API_KEY` if you want Gemini-backed scoring
 
-### 2. Run the Stack
+### 2. Run
 
 - Start everything with `docker compose up --build`
 - Use `docker compose ps` to confirm containers are healthy
@@ -80,12 +80,6 @@ e02-mid-project-148/
 - Open the frontend on port `3000`
 - Submit a public GitHub repo URL
 - Check the score, scoring criteria, report history, and comparison panel
-
-### 4. Keep Docs in Sync
-
-- Update [`docs/analysis-and-design.md`](docs/analysis-and-design.md) or [`docs/analysis-and-design-ddd.md`](docs/analysis-and-design-ddd.md)
-- Update [`docs/architecture.md`](docs/architecture.md)
-- Update each service `readme.md` if its behavior changes
 
 ---
 
@@ -102,8 +96,4 @@ docker compose down
 ---
 
 ## Notes
-
-- The gateway is the single public entry point.
-- All services expose `GET /health`.
 - The analyzer falls back to heuristic scoring if Gemini is unavailable.
-- The project is designed to run inside Docker, not directly on the host.
