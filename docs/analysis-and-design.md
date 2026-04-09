@@ -6,7 +6,7 @@
 **References:**
 1. *Service-Oriented Architecture: Analysis and Design for Services and Microservices* — Thomas Erl (2nd Edition)
 2. *Microservices Patterns: With Examples in Java* — Chris Richardson
-3. *Bài tập — Phát triển phần mềm hướng dịch vụ* — Hung Dang (available in Vietnamese)
+3. *Bài tập — Phát triển phần mềm hướng dịch vụ* — Hung Dang
 
 ---
 
