@@ -107,6 +107,13 @@ docker compose down
 - `Weight`: rubric percentage of that criterion.
 - `Contribution`: weighted points contributed to final score.
 
+### How The Criteria Are Scored
+
+- **Heuristic mode**: uses fixed repository signals such as README length, LICENSE, tests, CI, Dockerfile, commits, contributors, open issues, and pull requests.
+- **Gemini mode**: uses the same four rubric categories, but the model reads the repository snapshot and returns a JSON review using the prompt instructions.
+- Both modes share the same final rubric weights: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.
+- The UI always shows raw score, weight, and contribution so you can see how the final score is formed.
+
 ---
 
 ## Reliability and Observability Checklist

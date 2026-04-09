@@ -80,6 +80,15 @@ When reading the **Detailed score breakdown** section:
 
 The final score is the sum of the four contribution values.
 
+### Criteria Details
+
+- **Documentation**: heuristic mode checks README presence and length, LICENSE, CONTRIBUTING, and changelog-like files; Gemini mode judges the same area from the snapshot and prompt evidence.
+- **Engineering**: heuristic mode checks tests, CI, Dockerfile, dependency manifests, `src/`, and multi-language signals; Gemini mode evaluates delivery readiness and quality gates from the snapshot.
+- **Activity**: heuristic mode uses commits in the last 90 days, contributors, and open PRs; Gemini mode looks at recent activity signals and contributor diversity.
+- **Maintainability**: heuristic mode uses open issues, SECURITY policy, README + LICENSE, and contributor count; Gemini mode looks at backlog pressure and governance signals.
+
+Heuristic is rule-based and deterministic. Gemini is prompt-based and may vary slightly, but both are normalized into the same output structure.
+
 ---
 
 ## Useful Commands

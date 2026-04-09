@@ -48,6 +48,16 @@ The service always returns a consistent analysis schema, including:
 - `breakdown` values are raw criterion scores (`0-100`) before weighting.
 - Frontend computes and displays weighted component contributions so the 4 values sum exactly to `overall_score`.
 
+## Heuristic vs Gemini
+
+- **Heuristic mode**: score is computed from fixed rules over repository signals.
+  - Documentation: README presence and length, LICENSE, CONTRIBUTING, CHANGELOG/changes.
+  - Engineering: tests, CI, Dockerfile, dependency manifest, `src/`, multi-language signals.
+  - Activity: commits in the last 90 days, contributors, open pull requests.
+  - Maintainability: open issues, SECURITY policy, README + LICENSE, contributor count.
+- **Gemini mode**: the service sends the repository snapshot and rubric prompt to Gemini, which returns a strict JSON review.
+- Both modes normalize into the same schema so the frontend can render them identically.
+
 ## Running Locally
 
 ```bash
