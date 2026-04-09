@@ -21,7 +21,7 @@ This project centers on one business flow:
 2. The gateway calls `repo-fetcher-service`.
 3. The gateway calls `analyzer-service`.
 4. The gateway stores the result in `report-store-service`.
-5. The frontend shows the score, rubric, report history, and compare view.
+5. The frontend shows total score, detailed score breakdown, rubric reference, report history, and compare view.
 
 ---
 
@@ -67,6 +67,18 @@ This project centers on one business flow:
 | `port is already in use` | Another process is using the port | Stop the process or adjust `docker-compose.yml` |
 | `GitHub rate limit exceeded` | No `GITHUB_TOKEN` or traffic is too high | Set `GITHUB_TOKEN` in `.env` |
 | `Gemini service unavailable` | Gemini key or model is not usable | Verify `GEMINI_API_KEY` and `GEMINI_MODEL` |
+
+---
+
+## Score Reading Guide
+
+When reading the **Detailed score breakdown** section:
+
+- `Raw`: criterion score before weight (`0-100`).
+- `Weight`: rubric percentage used by the system.
+- `Contribution`: weighted points added into the final total.
+
+The final score is the sum of the four contribution values.
 
 ---
 

@@ -5,6 +5,7 @@ const analyzeBtn = document.getElementById("analyzeBtn");
 const scoreBand = document.getElementById("scoreBand");
 const scoreRing = document.getElementById("scoreRing");
 const scoreSummary = document.getElementById("scoreSummary");
+const componentBreakdown = document.getElementById("componentBreakdown");
 const signals = document.getElementById("signals");
 const insights = document.getElementById("insights");
 const activity = document.getElementById("activity");
@@ -28,6 +29,141 @@ function renderList(items, emptyText = "No data available.") {
 function renderBullets(title, items) {
   if (!items || !items.length) return `<div><strong>${title}</strong><ul><li>None</li></ul></div>`;
   return `<div><strong>${title}</strong><ul>${items.map((item) => `<li>${item}</li>`).join("")}</ul></div>`;
+}
+
+function scoreBandLabel(value) {
+  if (value >= 85) return "excellent";
+  if (value >= 70) return "strong";
+  if (value >= 50) return "moderate";
+  return "weak";
+}
+
+function criterionComment(key, rawScore, snapshot) {
+  const repo = snapshot?.repo || {};
+  const docs = snapshot?.documentation || {};
+  const structure = snapshot?.structure || {};
+  const activitySignals = snapshot?.activity || {};
+
+  if (key === "documentation") {
+    const readme = docs.readme_present ? "README available" : "README missing";
+    const length = Number(docs.readme_length || 0);
+    return `${readme}; readme length ${length} chars. Documentation quality is ${scoreBandLabel(rawScore)}.`;
+  }
+  if (key === "engineering") {
+    const tests = structure.has_tests ? "tests detected" : "tests not detected";
+    const ci = structure.has_ci ? "CI workflow detected" : "CI workflow not detected";
+    const docker = structure.has_dockerfile ? "Dockerfile detected" : "Dockerfile not detected";
+    return `${tests}, ${ci}, ${docker}. Engineering readiness is ${scoreBandLabel(rawScore)}.`;
+  }
+  if (key === "activity") {
+    const commits = Number(activitySignals.commit_count_90d || 0);
+    const contributors = Number(activitySignals.contributor_count || 0);
+    const prs = Number(activitySignals.open_pull_requests || 0);
+    return `${commits} commits (90d), ${contributors} contributors, ${prs} open PRs. Activity level is ${scoreBandLabel(rawScore)}.`;
+  }
+  if (key === "maintainability") {
+    const issues = Number(repo.open_issues || 0);
+    return `${issues} open issues reported. Maintainability outlook is ${scoreBandLabel(rawScore)}.`;
+  }
+  return `Criterion quality is ${scoreBandLabel(rawScore)}.`;
+}
+
+function computeComponentPoints(analysis) {
+  const breakdown = analysis?.breakdown || {};
+  const weights = analysis?.scoring_weights || {};
+  const criteriaOrder = ["documentation", "engineering", "activity", "maintainability"];
+  const total = Math.max(0, Math.min(100, Number(analysis?.overall_score) || 0));
+
+  const rows = criteriaOrder.map((key) => {
+    const raw = Math.max(0, Math.min(100, Number(breakdown[key]) || 0));
+    const weight = Number(weights[key]) || 0;
+    const weighted = raw * weight;
+    const base = Math.floor(weighted);
+    const fraction = weighted - base;
+    return { key, raw, weight, weighted, base, fraction, points: base };
+  });
+
+  let delta = total - rows.reduce((sum, row) => sum + row.points, 0);
+  if (delta > 0) {
+    const byFractionDesc = [...rows].sort((a, b) => b.fraction - a.fraction);
+    let index = 0;
+    while (delta > 0 && byFractionDesc.length) {
+      byFractionDesc[index % byFractionDesc.length].points += 1;
+      delta -= 1;
+      index += 1;
+    }
+  } else if (delta < 0) {
+    const byPointsDesc = [...rows].sort((a, b) => b.points - a.points);
+    let index = 0;
+    while (delta < 0 && byPointsDesc.length) {
+      const row = byPointsDesc[index % byPointsDesc.length];
+      if (row.points > 0) {
+        row.points -= 1;
+        delta += 1;
+      }
+      index += 1;
+      if (index > 1000) break;
+    }
+  }
+
+  return rows;
+}
+
+function renderComponentBreakdown(analysis, snapshot) {
+  if (!analysis) {
+    componentBreakdown.innerHTML = `
+      <strong>Detailed score breakdown</strong>
+      <p class="summary">Run analysis to see component points and detailed comments.</p>
+    `;
+    return;
+  }
+
+  const labelMap = {
+    documentation: "Documentation",
+    engineering: "Engineering",
+    activity: "Activity",
+    maintainability: "Maintainability",
+  };
+  const rows = computeComponentPoints(analysis);
+  const total = Number(analysis.overall_score) || 0;
+  const renderedRows = rows.map((row) => {
+    const weightPct = Math.round((row.weight || 0) * 100);
+    const comment = criterionComment(row.key, row.raw, snapshot);
+    return `
+      <div class="component-item">
+        <div class="component-head">
+          <strong>${labelMap[row.key]}</strong>
+          <span>${row.points} pts</span>
+        </div>
+        <div class="component-meta">Raw ${row.raw}/100 · Weight ${weightPct}% · Contribution ${row.points} pts</div>
+        <div class="component-comment">${comment}</div>
+      </div>
+    `;
+  }).join("");
+
+  const sumPoints = rows.reduce((sum, row) => sum + row.points, 0);
+  componentBreakdown.innerHTML = `
+    <strong>Detailed score breakdown</strong>
+    <div class="component-total">Total score: ${total} = ${rows.map((r) => r.points).join(" + ")} = ${sumPoints}</div>
+    <div class="component-list">${renderedRows}</div>
+  `;
+}
+
+function renderBreakdownLoading() {
+  componentBreakdown.innerHTML = `
+    <strong>Detailed score breakdown</strong>
+    <p class="summary">Analyzing repository and calculating component points...</p>
+  `;
+}
+
+function renderBreakdownError(message) {
+  componentBreakdown.innerHTML = `
+    <strong>Detailed score breakdown</strong>
+    <p class="summary">Cannot show detailed breakdown for this run.</p>
+    <div class="component-item">
+      <div class="component-comment">${message || "Unknown error"}</div>
+    </div>
+  `;
 }
 
 function updateReportSelectors(items) {
@@ -97,17 +233,23 @@ async function runAnalysis() {
   analyzeBtn.disabled = true;
   analyzeBtn.textContent = "Analyzing...";
   scoreBand.textContent = "working";
+  renderBreakdownLoading();
   try {
     const result = await fetchJson("/api/analyze", {
       method: "POST",
       body: JSON.stringify({ repo_url: repoUrl }),
     });
-    const { snapshot, analysis } = result;
+    const snapshot = result?.snapshot || result?.report?.snapshot || {};
+    const analysis = result?.analysis || result?.report?.analysis || null;
+    if (!analysis) {
+      throw new Error("Analyzer response is missing detail breakdown data.");
+    }
     setRing(analysis.overall_score ?? 0);
     scoreBand.textContent = analysis.score_band || analysis.generated_by || "done";
     const fallbackText = analysis.fallback_reason ? ` (fallback: ${analysis.fallback_reason})` : "";
     const rubricText = analysis.rubric_version ? ` [rubric ${analysis.rubric_version}]` : "";
     scoreSummary.textContent = `${analysis.summary || "Analysis complete."}${rubricText}${fallbackText}`;
+    renderComponentBreakdown(analysis, snapshot);
     signals.innerHTML = renderList([
       { title: "Repository", value: snapshot.repo.full_name },
       { title: "Primary language", value: snapshot.repo.primary_language || "Unknown" },
@@ -133,6 +275,7 @@ async function runAnalysis() {
     alert(`Analysis failed: ${error.message}`);
     scoreBand.textContent = "error";
     scoreSummary.textContent = error.message;
+    renderBreakdownError(error.message);
   } finally {
     analyzeBtn.disabled = false;
     analyzeBtn.textContent = "Analyze";
@@ -171,3 +314,4 @@ analyzeBtn.addEventListener("click", runAnalysis);
 compareBtn.addEventListener("click", compareReports);
 loadHistory().catch(() => undefined);
 setRing(0);
+renderComponentBreakdown(null, null);

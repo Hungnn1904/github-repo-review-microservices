@@ -77,7 +77,48 @@ http://localhost:5003/health
 
 ---
 
-See [`docs/architecture.md`](docs/architecture.md) for the full implementation plan.
+## Scoring Output Semantics
+
+The frontend now presents score details in two layers:
+
+- **Total score**: final score in range `0-100`.
+- **Detailed score breakdown**: 4 component contributions that add up exactly to the total score.
+
+For each criterion, the UI shows:
+
+- **Raw**: criterion score on `0-100` before applying weight.
+- **Weight**: criterion ratio in the weighted rubric.
+- **Contribution**: criterion points contributed to total score after applying weight and integer balancing.
+
+Formula:
+
+- `total_score = documentation_contribution + engineering_contribution + activity_contribution + maintainability_contribution`
+
+Rubric weights:
+
+- Documentation `25%`
+- Engineering `35%`
+- Activity `20%`
+- Maintainability `20%`
+
+The **Scoring rubric reference** panel remains visible as a separate reference block, while **Detailed score breakdown** focuses on concrete points and per-criterion comments for each analysis run.
+
+If Gemini is unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
+
+---
+
+## Architecture Choices for Topics 5-9
+
+The repository follows practical choices for the assignment scope:
+
+- **5. Service Gateway & Discovery**: API Gateway is used. Dedicated discovery (Consul/Eureka) is not required because Docker Compose DNS is sufficient.
+- **6. Communication Styles**: Synchronous REST is the default. gRPC and asynchronous messaging are optional for later optimization.
+- **6. Idempotency**: Report creation should support idempotency keys to prevent duplicates on retries.
+- **7. Transactional Messaging & Saga**: Not selected for the current phase because the flow is short and linear.
+- **8. Circuit Breaker & Reliability**: Prioritize timeout, retry, and fallback around GitHub/Gemini calls; add basic circuit-breaker behavior as needed.
+- **9. Observability & Tracing**: Prioritize structured logs and metrics first; distributed tracing can be added in a later iteration.
+
+See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 
 
 

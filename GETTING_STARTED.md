@@ -79,7 +79,10 @@ e02-mid-project-148/
 
 - Open the frontend on port `3000`
 - Submit a public GitHub repo URL
-- Check the score, scoring criteria, report history, and comparison panel
+- Check the total score and **Detailed score breakdown**
+- Confirm 4 component contributions add up to the total score
+- Use **Raw / Weight / Contribution** fields to interpret each criterion
+- Review report history and comparison panel
 
 ---
 
@@ -96,7 +99,13 @@ docker compose down
 ---
 
 ## Notes
-- The analyzer falls back to heuristic scoring if Gemini is unavailable.
+- The analyzer falls back to heuristic scoring if Gemini is unavailable, while preserving the same output schema (`overall_score`, `breakdown`, `recommendations`, and `fallback_reason`).
+
+### Breakdown Field Meanings
+
+- `Raw`: criterion score before weighting, from `0` to `100`.
+- `Weight`: rubric percentage of that criterion.
+- `Contribution`: weighted points contributed to final score.
 
 ---
 

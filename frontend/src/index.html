@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GitHub Code Review Agent</title>
     <link rel="stylesheet" href="styles.css" />
-    <script src="config.js"></script>
-    <script defer src="app.js"></script>
+    <script src="config.js?v=2"></script>
+    <script defer src="app.js?v=2"></script>
   </head>
   <body>
     <div class="bg-orb orb-one"></div>
@@ -36,14 +36,9 @@
           </div>
           <div class="score-ring" id="scoreRing">0</div>
           <p id="scoreSummary" class="summary">No analysis yet.</p>
-          <div class="criteria-box">
-            <strong>Scoring criteria</strong>
-            <ul>
-              <li>Documentation (25%): README depth, contribution docs, license/security docs</li>
-              <li>Engineering (35%): tests, CI quality gates, manifests, delivery readiness</li>
-              <li>Activity (20%): commits (90d), contributor diversity, PR throughput</li>
-              <li>Maintainability (20%): issue pressure, governance docs, bus-factor signals</li>
-            </ul>
+          <div id="componentBreakdown" class="criteria-box">
+            <strong>Detailed score breakdown</strong>
+            <p class="summary">Run analysis to see component points and detailed comments.</p>
           </div>
         </article>
 
@@ -60,6 +55,15 @@
         <article class="panel">
           <div class="panel-head"><h2>Health & activity</h2></div>
           <div id="activity" class="content-stack"></div>
+          <div id="rubricReference" class="criteria-box rubric-reference">
+            <strong>Scoring rubric reference</strong>
+            <ul>
+              <li>Documentation (25%): README depth, contribution docs, license/security docs</li>
+              <li>Engineering (35%): tests, CI quality gates, manifests, delivery readiness</li>
+              <li>Activity (20%): commits (90d), contributor diversity, PR throughput</li>
+              <li>Maintainability (20%): issue pressure, governance docs, bus-factor signals</li>
+            </ul>
+          </div>
         </article>
 
         <article class="panel wide">
