@@ -76,7 +76,7 @@ When reading the **Detailed score breakdown** section:
 
 - `Raw`: criterion score before weight (`0-100`).
 - `Weight`: rubric percentage used by the system.
-- `Contribution`: weighted points added into the final total.
+- `Contribution`: weighted points per criterion, computed as `round(raw * weight)`.
 
 The final score is the sum of the four contribution values.
 

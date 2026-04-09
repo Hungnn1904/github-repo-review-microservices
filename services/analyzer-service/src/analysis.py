@@ -18,6 +18,14 @@ SCORING_WEIGHTS = {
 }
 
 
+def _weighted_overall_score(breakdown: dict[str, int]) -> int:
+    weighted_total = sum(
+        breakdown[key] * SCORING_WEIGHTS[key]
+        for key in ("documentation", "engineering", "activity", "maintainability")
+    )
+    return _bounded(round(weighted_total))
+
+
 def _score_band(value: int) -> str:
     if value >= 85:
         return "excellent"
@@ -90,7 +98,9 @@ def _normalize_breakdown(breakdown: dict[str, Any] | None) -> dict[str, int]:
 
 
 def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
-    score = _bounded(data.get("overall_score", 0))
+    breakdown = _normalize_breakdown(data.get("breakdown"))
+    # Recompute overall score from the weighted rubric so total and breakdown stay consistent.
+    score = _weighted_overall_score(breakdown)
     scoring_explain = [
         "Language-agnostic weighted rubric is applied.",
         "Documentation 25%, Engineering 35%, Activity 20%, Maintainability 20%.",
@@ -104,7 +114,7 @@ def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
         "strengths": [str(item) for item in data.get("strengths", [])][:8],
         "risks": [str(item) for item in data.get("risks", [])][:8],
         "recommendations": [str(item) for item in data.get("recommendations", [])][:10],
-        "breakdown": _normalize_breakdown(data.get("breakdown")),
+        "breakdown": breakdown,
         "rubric_version": RUBRIC_VERSION,
         "scoring_weights": SCORING_WEIGHTS,
         "scoring_explain": scoring_explain,
@@ -162,12 +172,7 @@ def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
         "maintainability": _bounded(maintainability_score),
     }
 
-    quality_score = round(
-        breakdown["documentation"] * 0.25
-        + breakdown["engineering"] * 0.35
-        + breakdown["activity"] * 0.20
-        + breakdown["maintainability"] * 0.20
-    )
+    quality_score = _weighted_overall_score(breakdown)
 
     strengths: list[str] = []
     if docs.get("readme_present"):

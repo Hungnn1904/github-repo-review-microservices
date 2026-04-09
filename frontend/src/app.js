@@ -72,41 +72,12 @@ function computeComponentPoints(analysis) {
   const breakdown = analysis?.breakdown || {};
   const weights = analysis?.scoring_weights || {};
   const criteriaOrder = ["documentation", "engineering", "activity", "maintainability"];
-  const total = Math.max(0, Math.min(100, Number(analysis?.overall_score) || 0));
-
-  const rows = criteriaOrder.map((key) => {
+  return criteriaOrder.map((key) => {
     const raw = Math.max(0, Math.min(100, Number(breakdown[key]) || 0));
     const weight = Number(weights[key]) || 0;
-    const weighted = raw * weight;
-    const base = Math.floor(weighted);
-    const fraction = weighted - base;
-    return { key, raw, weight, weighted, base, fraction, points: base };
+    const points = Math.round(raw * weight);
+    return { key, raw, weight, points };
   });
-
-  let delta = total - rows.reduce((sum, row) => sum + row.points, 0);
-  if (delta > 0) {
-    const byFractionDesc = [...rows].sort((a, b) => b.fraction - a.fraction);
-    let index = 0;
-    while (delta > 0 && byFractionDesc.length) {
-      byFractionDesc[index % byFractionDesc.length].points += 1;
-      delta -= 1;
-      index += 1;
-    }
-  } else if (delta < 0) {
-    const byPointsDesc = [...rows].sort((a, b) => b.points - a.points);
-    let index = 0;
-    while (delta < 0 && byPointsDesc.length) {
-      const row = byPointsDesc[index % byPointsDesc.length];
-      if (row.points > 0) {
-        row.points -= 1;
-        delta += 1;
-      }
-      index += 1;
-      if (index > 1000) break;
-    }
-  }
-
-  return rows;
 }
 
 function renderComponentBreakdown(analysis, snapshot) {
@@ -125,7 +96,7 @@ function renderComponentBreakdown(analysis, snapshot) {
     maintainability: "Maintainability",
   };
   const rows = computeComponentPoints(analysis);
-  const total = Number(analysis.overall_score) || 0;
+  const total = rows.reduce((sum, row) => sum + row.points, 0);
   const renderedRows = rows.map((row) => {
     const weightPct = Math.round((row.weight || 0) * 100);
     const comment = criterionComment(row.key, row.raw, snapshot);

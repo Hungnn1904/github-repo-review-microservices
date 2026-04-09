@@ -46,7 +46,8 @@ The service always returns a consistent analysis schema, including:
 
 - The rubric uses weighted categories: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.
 - `breakdown` values are raw criterion scores (`0-100`) before weighting.
-- Frontend computes and displays weighted component contributions so the 4 values sum exactly to `overall_score`.
+- The service computes `overall_score` from weighted `breakdown` for consistency across heuristic and Gemini paths.
+- Frontend displays each criterion contribution as `round(raw * weight)` and total as their sum.
 
 ## Heuristic vs Gemini
 

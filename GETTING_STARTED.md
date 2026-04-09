@@ -80,8 +80,8 @@ e02-mid-project-148/
 - Open the frontend on port `3000`
 - Submit a public GitHub repo URL
 - Check the total score and **Detailed score breakdown**
-- Confirm 4 component contributions add up to the total score
-- Use **Raw / Weight / Contribution** fields to interpret each criterion
+- Confirm each contribution follows `round(raw * weight)`
+- Use **Raw / Weight / Contribution** fields to interpret each criterion step by step
 - Review report history and comparison panel
 
 ---
@@ -105,7 +105,11 @@ docker compose down
 
 - `Raw`: criterion score before weighting, from `0` to `100`.
 - `Weight`: rubric percentage of that criterion.
-- `Contribution`: weighted points contributed to final score.
+- `Contribution`: weighted points for that criterion, computed as `round(raw * weight)`.
+
+Final score formula:
+
+- `total_score = round(doc_raw * 0.25) + round(eng_raw * 0.35) + round(activity_raw * 0.20) + round(maint_raw * 0.20)`
 
 ### How The Criteria Are Scored
 

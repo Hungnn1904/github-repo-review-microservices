@@ -29,7 +29,8 @@ docker compose up frontend --build
 
 - All API calls go through the API Gateway.
 - The gateway URL is configured in `src/config.js`.
-- Breakdown fields in UI: `Raw` = score before weight (`0-100`), `Weight` = rubric percent, `Contribution` = weighted points added into total score.
+- Breakdown fields in UI: `Raw` = score before weight (`0-100`), `Weight` = rubric percent, `Contribution` = `round(raw * weight)`.
+- The displayed total in breakdown is the sum of the 4 contribution values.
 
 ## Scoring Criteria
 

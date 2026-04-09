@@ -24,7 +24,21 @@
 
 **Process Diagram:**
 
-*(Insert BPMN, flowchart, or image into `docs/asset/` and reference here)*
+```mermaid
+flowchart LR
+    U[User submits repo URL] --> FE[Frontend]
+    FE --> GW[Gateway validates request]
+    GW --> RF[repo-fetcher-service inspects repository]
+    RF --> GH[GitHub API]
+    RF --> GW
+    GW --> AN[analyzer-service scores snapshot]
+    AN --> GM[Gemini API optional]
+    AN --> GW
+    GW --> RS[report-store-service saves report]
+    RS --> GW
+    GW --> FE
+    FE --> OUT[Show score, insights, history, compare]
+```
 
 ### 1.2 Existing Automation Systems
 
