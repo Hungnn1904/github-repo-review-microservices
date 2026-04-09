@@ -63,15 +63,15 @@ flowchart LR
 
 ### 2.1 Decompose Business Process & 2.2 Filter Unsuitable Actions
 
-| # | Action | Actor | Description | Suitable? |
-|---|--------|-------|-------------|-----------|
-| 1 | Enter repo URL | User | User submits a public GitHub repository URL | ✅ |
-| 2 | Validate request | Gateway | Validate URL format and input payload | ✅ |
-| 3 | Fetch repo metadata | repo-fetcher-service | Read repo metadata, README, languages, commits, issues, PRs | ✅ |
-| 4 | Inspect repository structure | repo-fetcher-service | Capture top-level folders, file tree sample, CI and Docker signals | ✅ |
-| 5 | Generate review analysis | analyzer-service | Score the repo and produce strengths, risks, recommendations | ✅ |
-| 6 | Persist report | report-store-service | Store snapshot and analysis for later comparison | ✅ |
-| 7 | Review final report | User | Read score and recommendations in the dashboard | ✅ |
+| # | Action | Actor | Description |
+|---|--------|-------|-------------|
+| 1 | Enter repo URL | User | User submits a public GitHub repository URL |
+| 2 | Validate request | Gateway | Validate URL format and input payload |
+| 3 | Fetch repo metadata | repo-fetcher-service | Read repo metadata, README, languages, commits, issues, PRs |
+| 4 | Inspect repository structure | repo-fetcher-service | Capture top-level folders, file tree sample, CI and Docker signals |
+| 5 | Generate review analysis | analyzer-service | Score the repo and produce strengths, risks, recommendations | 
+| 6 | Persist report | report-store-service | Store snapshot and analysis for later comparison | 
+| 7 | Review final report | User | Read score and recommendations in the dashboard | 
 
 > The flow remains a single automated journey. The only manual step is the user providing the URL.
 
