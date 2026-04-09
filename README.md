@@ -16,9 +16,7 @@
 
 ## Business Process
 
-User submits a public GitHub repo URL. The gateway orchestrates repository inspection, AI-assisted analysis, and report persistence. The frontend then renders the score, findings, and historical comparisons.
-
----
+Submits a public GitHub repo URL. Gateway orchestrates repository inspection, AI-assisted analysis, and build report.
 
 ## Architecture
 
@@ -81,7 +79,7 @@ http://localhost:5003/health
 
 ---
 
-## Scoring Output Semantics
+## Scoring Output
 
 The frontend now presents score details in two layers:
 
@@ -110,29 +108,6 @@ Rubric weights:
 The **Scoring rubric reference** panel remains visible as a separate reference block, while **Detailed score breakdown** focuses on concrete points and per-criterion comments for each analysis run.
 
 If Gemini is unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
-
-### Heuristic Scoring Criteria
-
-Heuristic mode is a deterministic rule-based fallback. It does not ask Gemini for judgment; instead it computes each raw score from repository signals:
-
-- Documentation: README presence, README length, LICENSE, CONTRIBUTING, CHANGELOG/changes.
-- Engineering: tests, CI workflow, Dockerfile, dependency manifest, src folder, language diversity.
-- Activity: commits in the last 90 days, contributor count, open pull request count.
-- Maintainability: open issue count, SECURITY policy, README + LICENSE combination, contributor count.
-
-Each raw score is clamped to `0-100`, then the final score is computed with the fixed rubric weights.
-
-### Gemini Scoring Criteria
-
-Gemini mode uses the same four rubric categories, but the model judges them from the full snapshot and prompt instructions:
-
-- Documentation `25%`: README depth, contributor guidance, license/security docs.
-- Engineering `35%`: tests, CI quality gates, dependency manifests, delivery readiness.
-- Activity `20%`: recent commits, contributor diversity, PR throughput signals.
-- Maintainability `20%`: issue/PR backlog pressure, governance docs, bus-factor resilience.
-
-Gemini is required to return strict JSON, use only evidence from the snapshot, and explain missing information lightly in `risks`.
-
 
 See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 
