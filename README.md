@@ -105,18 +105,6 @@ The **Scoring rubric reference** panel remains visible as a separate reference b
 
 If Gemini is unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
 
----
-
-## Architecture Choices for Topics 5-9
-
-The repository follows practical choices for the assignment scope:
-
-- **5. Service Gateway & Discovery**: API Gateway is used. Dedicated discovery (Consul/Eureka) is not required because Docker Compose DNS is sufficient.
-- **6. Communication Styles**: Synchronous REST is the default. gRPC and asynchronous messaging are optional for later optimization.
-- **6. Idempotency**: Report creation should support idempotency keys to prevent duplicates on retries.
-- **7. Transactional Messaging & Saga**: Not selected for the current phase because the flow is short and linear.
-- **8. Circuit Breaker & Reliability**: Prioritize timeout, retry, and fallback around GitHub/Gemini calls; add basic circuit-breaker behavior as needed.
-- **9. Observability & Tracing**: Prioritize structured logs and metrics first; distributed tracing can be added in a later iteration.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 
