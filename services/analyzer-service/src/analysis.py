@@ -8,8 +8,10 @@ from typing import Any
 
 import httpx
 
+from advanced_prompting import build_advanced_prompt, compress_snapshot
 
-RUBRIC_VERSION = "v2.1"
+
+RUBRIC_VERSION = "v2.2"
 SCORING_WEIGHTS = {
     "documentation": 0.25,
     "engineering": 0.35,
@@ -77,6 +79,16 @@ def _path_flags(paths: list[str]) -> dict[str, bool]:
     has_dependency_manifest = any(path.endswith(manifest_markers) for path in normalized)
     has_src_dir = any(path.startswith("src/") or path == "src" for path in normalized)
 
+    # New criteria for v2.2
+    has_readme = any("readme" in path for path in normalized)
+    has_gitignore = any(path.endswith(".gitignore") for path in normalized)
+    has_dockerfile = any(path.endswith("dockerfile") or "docker" in path for path in normalized)
+    has_linter_config = any(
+        path.endswith((".eslintrc", ".flake8", ".pylintrc", "pyproject.toml", "setup.cfg"))
+        for path in normalized
+    )
+    has_github_workflows = any(".github" in path and "workflows" in path for path in normalized)
+
     return {
         "has_license": has_license,
         "has_contributing": has_contributing,
@@ -84,6 +96,11 @@ def _path_flags(paths: list[str]) -> dict[str, bool]:
         "has_security_policy": has_security_policy,
         "has_dependency_manifest": has_dependency_manifest,
         "has_src_dir": has_src_dir,
+        "has_readme": has_readme,
+        "has_gitignore": has_gitignore,
+        "has_dockerfile": has_dockerfile,
+        "has_linter_config": has_linter_config,
+        "has_github_workflows": has_github_workflows,
     }
 
 
@@ -98,9 +115,20 @@ def _normalize_breakdown(breakdown: dict[str, Any] | None) -> dict[str, int]:
 
 
 def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
-    breakdown = _normalize_breakdown(data.get("breakdown"))
-    # Recompute overall score from the weighted rubric so total and breakdown stay consistent.
-    score = _weighted_overall_score(breakdown)
+    raw_breakdown = data.get("breakdown")
+    breakdown = _normalize_breakdown(raw_breakdown)
+    raw_overall = data.get("overall_score")
+    if isinstance(raw_overall, (int, float)):
+        score = _bounded(int(raw_overall))
+        if not isinstance(raw_breakdown, dict) or not raw_breakdown:
+            breakdown = {
+                "documentation": score,
+                "engineering": score,
+                "activity": score,
+                "maintainability": score,
+            }
+    else:
+        score = _weighted_overall_score(breakdown)
     scoring_explain = [
         "Language-agnostic weighted rubric is applied.",
         "Documentation 25%, Engineering 35%, Activity 20%, Maintainability 20%.",
@@ -153,6 +181,9 @@ def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
     engineering_score += 18 if flags["has_dependency_manifest"] else 6
     engineering_score += 8 if flags["has_src_dir"] else 2
     engineering_score += 6 if language_count > 1 else 3 if primary_language else 0
+    # New in v2.2: Linter and GitHub Actions
+    engineering_score += 8 if flags["has_linter_config"] else 2
+    engineering_score += 6 if flags["has_github_workflows"] else 1
 
     activity_score = 0
     activity_score += 45 if commit_count >= 80 else 35 if commit_count >= 30 else 24 if commit_count >= 10 else 10
@@ -185,6 +216,10 @@ def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
         strengths.append("Automated CI workflow is present for quality gates.")
     if structure.get("has_tests"):
         strengths.append("Test-related directories or files were detected.")
+    if flags["has_linter_config"]:
+        strengths.append("Code quality tools (linter/formatter) are configured for consistency.")
+    if flags["has_github_workflows"]:
+        strengths.append("GitHub Actions workflows automate testing, linting, and deployment.")
     if commit_count > 10:
         strengths.append("The repository shows ongoing activity in the last 90 days.")
 
@@ -197,16 +232,24 @@ def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
         risks.append("No CI workflow detected; regressions may be caught late.")
     if not structure.get("has_tests"):
         risks.append("Automated tests are not clearly discoverable.")
+    if not flags["has_linter_config"]:
+        risks.append("No code quality tooling (linter/formatter) found; style inconsistencies may accumulate.")
     if open_prs > 20:
         risks.append("Open pull request volume may indicate review bottlenecks.")
     if open_issues > 300:
         risks.append("Large open issue backlog suggests triage debt.")
+    if not flags["has_gitignore"]:
+        risks.append("No .gitignore file; unintended artifacts may be tracked.")
 
     recommendations: list[str] = []
     if not structure.get("has_ci"):
         recommendations.append("Add CI checks for linting, unit tests, and basic security scanning.")
     if not structure.get("has_tests"):
         recommendations.append("Introduce smoke tests and at least one critical-path test suite.")
+    if not flags["has_linter_config"]:
+        recommendations.append("Set up a linter/formatter (eslint, flake8, prettier) for code consistency.")
+    if not flags["has_github_workflows"]:
+        recommendations.append("Configure GitHub Actions to automate testing and quality checks.")
     if readme_length < 700:
         recommendations.append("Expand README with setup, architecture, and contribution workflow guidance.")
     if not flags["has_license"]:
@@ -239,30 +282,8 @@ async def _gemini_analysis(snapshot: dict[str, Any]) -> tuple[dict[str, Any] | N
     if not api_key:
         return None, "no_api_key"
 
-    model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
-    prompt = f"""
-You are a senior code review agent that must score repositories with a language-agnostic rubric.
-
-Return STRICT JSON only with keys:
-overall_score (0-100), summary, strengths (array), risks (array), recommendations (array), breakdown (object with documentation, engineering, activity, maintainability).
-
-Scoring rubric:
-- documentation (25%): README depth, contributor guidance, license/security docs.
-- engineering (35%): tests, CI quality gates, dependency manifests, delivery readiness.
-- activity (20%): recent commits, contributor diversity, PR throughput signals.
-- maintainability (20%): issue/PR backlog pressure, governance docs, bus-factor resilience.
-
-Rules:
-- Keep scoring fair across all programming languages.
-- Use only evidence from the provided snapshot.
-- If information is missing, penalize lightly and explain in risks.
-- Provide concise, concrete recommendations.
-
-Repository snapshot:
-{json.dumps(snapshot, ensure_ascii=False, indent=2)}
-""".strip()
-
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    compressed_snapshot = compress_snapshot(snapshot)
+    prompt = build_advanced_prompt(compressed_snapshot)
     payload = {
         "contents": [
             {
@@ -272,42 +293,63 @@ Repository snapshot:
         ],
         "generationConfig": {
             "temperature": 0.2,
+            "topK": 40,
+            "topP": 0.95,
             "responseMimeType": "application/json",
+            "maxOutputTokens": 1000,
         },
     }
 
-    try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            response = await client.post(url, json=payload)
-            response.raise_for_status()
-        body = response.json()
-    except httpx.TimeoutException:
-        return None, "gemini_timeout"
-    except httpx.HTTPStatusError as exc:
-        status = exc.response.status_code
-        if status == 429:
-            return None, "gemini_quota_or_rate_limit"
-        if status == 401:
-            return None, "gemini_auth_failed"
-        if status == 404:
-            return None, "gemini_model_not_found"
-        if status >= 500:
-            return None, "gemini_service_unavailable"
-        return None, f"gemini_http_{status}"
-    except httpx.HTTPError:
-        return None, "gemini_network_error"
-    except Exception:  # noqa: BLE001
-        return None, "gemini_unexpected_error"
+    models_to_try: list[str] = []
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    if env_model:
+        models_to_try.append(env_model)
+    for candidate in ("gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"):
+        if candidate not in models_to_try:
+            models_to_try.append(candidate)
 
-    candidates = body.get("candidates", [])
-    if not candidates:
-        return None, "gemini_empty_candidates"
-    parts = candidates[0].get("content", {}).get("parts", [])
-    text = "".join(part.get("text", "") for part in parts)
-    data = _extract_json(text)
-    if not data:
-        return None, "gemini_invalid_json"
-    return _normalize_ai_output(data), None
+    async with httpx.AsyncClient(timeout=90.0) as client:
+        last_reason = "gemini_unexpected_error"
+        for model in models_to_try:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+            try:
+                response = await client.post(url, json=payload)
+                response.raise_for_status()
+                body = response.json()
+            except httpx.TimeoutException:
+                return None, "gemini_timeout"
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status == 404:
+                    last_reason = f"gemini_model_not_found:{model}"
+                    continue
+                if status == 429:
+                    return None, "gemini_quota_or_rate_limit"
+                if status == 401:
+                    return None, "gemini_auth_failed"
+                if status >= 500:
+                    return None, "gemini_service_unavailable"
+                return None, f"gemini_http_{status}"
+            except httpx.HTTPError:
+                return None, "gemini_network_error"
+            except Exception:  # noqa: BLE001
+                return None, "gemini_unexpected_error"
+
+            candidates = body.get("candidates", [])
+            if not candidates:
+                last_reason = f"gemini_empty_candidates:{model}"
+                continue
+            parts = candidates[0].get("content", {}).get("parts", [])
+            text = "".join(part.get("text", "") for part in parts)
+            data = _extract_json(text)
+            if not data:
+                last_reason = f"gemini_invalid_json:{model}"
+                continue
+            analysis = _normalize_ai_output(data)
+            analysis["gemini_model_used"] = model
+            return analysis, None
+
+    return None, last_reason
 
 
 async def analyze_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -319,6 +361,13 @@ async def analyze_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
     else:
         analysis = _heuristic_analysis(snapshot)
         analysis["fallback_reason"] = fallback_reason or "heuristic_by_design"
+
+    # If Gemini returned but did not provide a meaningful breakdown, keep the AI result
+    # and derive the weighted score from the returned breakdown instead of downgrading.
+    if analysis.get("generated_by") == "gemini":
+        breakdown = analysis.get("breakdown") or {}
+        if not isinstance(breakdown, dict) or not breakdown:
+            analysis["breakdown"] = _normalize_breakdown(None)
 
     analysis["analyzed_at"] = datetime.now(UTC).isoformat()
     analysis["repo_full_name"] = snapshot.get("repo", {}).get("full_name")

@@ -7,6 +7,12 @@ DB_PATH = Path(__file__).resolve().parent / "reports.db"
 _LOCK = Lock()
 
 
+def clear_reports() -> None:
+    with _LOCK:
+        if DB_PATH.exists():
+            DB_PATH.unlink()
+
+
 def init_db() -> None:
     with _LOCK, sqlite3.connect(DB_PATH) as conn:
         conn.execute(
