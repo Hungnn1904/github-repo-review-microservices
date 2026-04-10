@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -9,6 +10,7 @@ from typing import Any
 import httpx
 
 from advanced_prompting import build_advanced_prompt, compress_snapshot
+from cache import cache_analysis, get_cached_analysis
 
 
 RUBRIC_VERSION = "v2.2"
@@ -114,7 +116,7 @@ def _normalize_breakdown(breakdown: dict[str, Any] | None) -> dict[str, int]:
     }
 
 
-def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
+def _normalize_ai_output(data: dict[str, Any], provider: str = "gemini") -> dict[str, Any]:
     raw_breakdown = data.get("breakdown")
     breakdown = _normalize_breakdown(raw_breakdown)
     raw_overall = data.get("overall_score")
@@ -135,7 +137,7 @@ def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
         "AI scores are constrained to 0-100 and normalized to a stable response schema.",
     ]
     return {
-        "generated_by": "gemini",
+        "generated_by": provider,
         "overall_score": score,
         "score_band": _score_band(score),
         "summary": str(data.get("summary") or "AI analysis completed."),
@@ -147,6 +149,80 @@ def _normalize_ai_output(data: dict[str, Any]) -> dict[str, Any]:
         "scoring_weights": SCORING_WEIGHTS,
         "scoring_explain": scoring_explain,
     }
+
+
+async def _openrouter_analysis(snapshot: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if not api_key:
+        return None, "openrouter_no_api_key"
+
+    model = os.getenv("OPENROUTER_MODEL", "google/gemini-2.5-flash")
+    compressed_snapshot = compress_snapshot(snapshot)
+    prompt = build_advanced_prompt(compressed_snapshot)
+
+    timeout_seconds = float(os.getenv("OPENROUTER_TIMEOUT_SECONDS", "60"))
+    transient_retries = int(os.getenv("OPENROUTER_TRANSIENT_RETRIES", "2"))
+    retry_backoff_seconds = float(os.getenv("OPENROUTER_RETRY_BACKOFF_SECONDS", "1.0"))
+
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": 0.2,
+        "max_tokens": 600,
+    }
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+    }
+
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        body: dict[str, Any] | None = None
+        for attempt in range(transient_retries + 1):
+            try:
+                response = await client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=payload)
+                response.raise_for_status()
+                body = response.json()
+                break
+            except httpx.TimeoutException:
+                if attempt < transient_retries:
+                    await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                    continue
+                return None, "openrouter_timeout"
+            except httpx.HTTPStatusError as exc:
+                status = exc.response.status_code
+                if status == 401:
+                    return None, "openrouter_auth_failed"
+                if status in (429, 500, 502, 503, 504):
+                    if attempt < transient_retries:
+                        await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                        continue
+                    return None, f"openrouter_transient_{status}"
+                return None, f"openrouter_http_{status}"
+            except httpx.HTTPError:
+                if attempt < transient_retries:
+                    await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                    continue
+                return None, "openrouter_network_error"
+            except Exception:  # noqa: BLE001
+                return None, "openrouter_unexpected_error"
+
+    if not body:
+        return None, "openrouter_empty_response"
+
+    choices = body.get("choices", [])
+    if not choices:
+        return None, "openrouter_empty_choices"
+    message = choices[0].get("message", {})
+    content = message.get("content", "")
+    data = _extract_json(content)
+    if not data:
+        return None, "openrouter_invalid_json"
+
+    analysis = _normalize_ai_output(data, provider="openrouter")
+    analysis["openrouter_model_used"] = model
+    return analysis, None
 
 
 def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
@@ -278,8 +354,16 @@ def _heuristic_analysis(snapshot: dict[str, Any]) -> dict[str, Any]:
 
 
 async def _gemini_analysis(snapshot: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
+    primary_key = os.getenv("GEMINI_API_KEY", "").strip()
+    backup_key = os.getenv("GEMINI_API_KEY_BACKUP", "").strip()
+    extra_keys = [item.strip() for item in os.getenv("GEMINI_API_KEYS", "").split(",") if item.strip()]
+
+    api_keys: list[str] = []
+    for key in [primary_key, backup_key, *extra_keys]:
+        if key and key not in api_keys:
+            api_keys.append(key)
+
+    if not api_keys:
         return None, "no_api_key"
 
     compressed_snapshot = compress_snapshot(snapshot)
@@ -295,8 +379,7 @@ async def _gemini_analysis(snapshot: dict[str, Any]) -> tuple[dict[str, Any] | N
             "temperature": 0.2,
             "topK": 40,
             "topP": 0.95,
-            "responseMimeType": "application/json",
-            "maxOutputTokens": 1000,
+            "maxOutputTokens": 600,
         },
     }
 
@@ -308,56 +391,107 @@ async def _gemini_analysis(snapshot: dict[str, Any]) -> tuple[dict[str, Any] | N
         if candidate not in models_to_try:
             models_to_try.append(candidate)
 
-    async with httpx.AsyncClient(timeout=90.0) as client:
-        last_reason = "gemini_unexpected_error"
-        for model in models_to_try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-            try:
-                response = await client.post(url, json=payload)
-                response.raise_for_status()
-                body = response.json()
-            except httpx.TimeoutException:
-                return None, "gemini_timeout"
-            except httpx.HTTPStatusError as exc:
-                status = exc.response.status_code
-                if status == 404:
-                    last_reason = f"gemini_model_not_found:{model}"
-                    continue
-                if status == 429:
-                    return None, "gemini_quota_or_rate_limit"
-                if status == 401:
-                    return None, "gemini_auth_failed"
-                if status >= 500:
-                    return None, "gemini_service_unavailable"
-                return None, f"gemini_http_{status}"
-            except httpx.HTTPError:
-                return None, "gemini_network_error"
-            except Exception:  # noqa: BLE001
-                return None, "gemini_unexpected_error"
+    timeout_seconds = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "60"))
+    transient_retries = int(os.getenv("GEMINI_TRANSIENT_RETRIES", "2"))
+    retry_backoff_seconds = float(os.getenv("GEMINI_RETRY_BACKOFF_SECONDS", "1.0"))
 
-            candidates = body.get("candidates", [])
-            if not candidates:
-                last_reason = f"gemini_empty_candidates:{model}"
-                continue
-            parts = candidates[0].get("content", {}).get("parts", [])
-            text = "".join(part.get("text", "") for part in parts)
-            data = _extract_json(text)
-            if not data:
-                last_reason = f"gemini_invalid_json:{model}"
-                continue
-            analysis = _normalize_ai_output(data)
-            analysis["gemini_model_used"] = model
-            return analysis, None
+    async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+        last_reason = "gemini_unexpected_error"
+        for key_index, api_key in enumerate(api_keys):
+            key_rate_limited = False
+            for model in models_to_try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                body: dict[str, Any] | None = None
+                for attempt in range(transient_retries + 1):
+                    try:
+                        response = await client.post(url, json=payload)
+                        response.raise_for_status()
+                        body = response.json()
+                        break
+                    except httpx.TimeoutException:
+                        last_reason = f"gemini_timeout:{model}"
+                        if attempt < transient_retries:
+                            await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                            continue
+                        break
+                    except httpx.HTTPStatusError as exc:
+                        status = exc.response.status_code
+                        if status == 404:
+                            last_reason = f"gemini_model_not_found:{model}"
+                            break
+                        if status == 401:
+                            last_reason = "gemini_auth_failed"
+                            break
+                        if status == 429:
+                            last_reason = f"gemini_quota_or_rate_limit:{model}"
+                            key_rate_limited = True
+                            break
+                        if status in (500, 502, 503, 504):
+                            last_reason = f"gemini_transient_{status}:{model}"
+                            if attempt < transient_retries:
+                                await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                                continue
+                            break
+                        return None, f"gemini_http_{status}"
+                    except httpx.HTTPError:
+                        last_reason = f"gemini_network_error:{model}"
+                        if attempt < transient_retries:
+                            await asyncio.sleep(retry_backoff_seconds * (attempt + 1))
+                            continue
+                        break
+                    except Exception:  # noqa: BLE001
+                        return None, "gemini_unexpected_error"
+
+                if key_rate_limited:
+                    break
+
+                if not body:
+                    continue
+
+                candidates = body.get("candidates", [])
+                if not candidates:
+                    last_reason = f"gemini_empty_candidates:{model}"
+                    continue
+                parts = candidates[0].get("content", {}).get("parts", [])
+                text = "".join(part.get("text", "") for part in parts)
+                data = _extract_json(text)
+                if not data:
+                    last_reason = f"gemini_invalid_json:{model}"
+                    continue
+                analysis = _normalize_ai_output(data)
+                analysis["gemini_model_used"] = model
+                analysis["gemini_key_slot"] = key_index + 1
+                return analysis, None
+
+            # Try next key when current key was rate-limited or otherwise failed.
+            continue
 
     return None, last_reason
 
 
 async def analyze_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
-    gemini, fallback_reason = await _gemini_analysis(snapshot)
-    if gemini:
-        analysis = gemini
-        analysis["generated_by"] = "gemini"
+    use_cache = os.getenv("GEMINI_CACHE_ENABLED", "true").lower() == "true"
+    repo_full_name = snapshot.get("repo", {}).get("full_name")
+
+    if use_cache and repo_full_name:
+        cached = get_cached_analysis(repo_full_name, snapshot)
+        if cached and cached.get("generated_by") == "gemini":
+            analysis = dict(cached)
+            analysis["fallback_reason"] = None
+            analysis["cache_hit"] = True
+            analysis["analyzed_at"] = datetime.now(UTC).isoformat()
+            analysis["repo_full_name"] = repo_full_name
+            return analysis
+
+    ai_result, fallback_reason = await _openrouter_analysis(snapshot)
+    if not ai_result:
+        ai_result, fallback_reason = await _gemini_analysis(snapshot)
+
+    if ai_result:
+        analysis = ai_result
         analysis["fallback_reason"] = None
+        if use_cache and repo_full_name:
+            cache_analysis(repo_full_name, snapshot, analysis)
     else:
         analysis = _heuristic_analysis(snapshot)
         analysis["fallback_reason"] = fallback_reason or "heuristic_by_design"
