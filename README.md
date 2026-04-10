@@ -6,14 +6,6 @@
 
 ---
 
-## Team Members
-
-| Name | Student ID |
-|------|------------|
-|Nguyễn Nhật Hưng|B22DCDT148| 
-
----
-
 ## Business Process
 
 Submits a public GitHub repo URL. Gateway orchestrates repository inspection, AI-assisted analysis, and build report.
