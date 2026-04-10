@@ -18,7 +18,7 @@
 
 **Business Process**: A user submits a public GitHub repository URL and receives a structured review report that summarizes repo metadata, delivery signals, activity, and AI-backed quality recommendations.
 
-**Actors**: Repository owner, reviewer, frontend user, API Gateway, repo fetcher service, analyzer service, report store service, GitHub API, Gemini API
+**Actors**: Repository owner, reviewer, frontend user, API Gateway, repo fetcher service, analyzer service, report store service, GitHub API, OpenRouter API, Gemini API (fallback)
 
 **Scope**: Public GitHub repositories only; the system inspects metadata and structure, reviews the snapshot, persists reports, and displays historical comparisons.
 
@@ -32,7 +32,8 @@ flowchart LR
     RF --> GH[GitHub API]
     RF --> GW
     GW --> AN[analyzer-service scores snapshot]
-    AN --> GM[Gemini API optional]
+    AN --> OR[OpenRouter API optional]
+    AN --> GM[Gemini API fallback optional]
     AN --> GW
     GW --> RS[report-store-service saves report]
     RS --> GW
@@ -45,7 +46,8 @@ flowchart LR
 | System Name | Type | Current Role | Interaction Method |
 |-------------|------|--------------|-------------------|
 | GitHub API | External service | Repository metadata, commits, issues, PRs, languages | REST/HTTP |
-| Gemini API | External AI service | Generates natural-language review insights | REST/HTTP |
+| OpenRouter API | External AI service | Primary provider for natural-language review insights | REST/HTTP |
+| Gemini API | External AI service | Optional fallback provider for review insights | REST/HTTP |
 | None for internal automation | N/A | The review workflow is currently manual without this system | N/A |
 
 ### 1.3 Non-Functional Requirements
@@ -55,7 +57,7 @@ flowchart LR
 | Performance | A review request should complete in a single user action with intermediate progress visible in the dashboard. |
 | Security | API keys must be provided through environment variables; the system only accepts public repositories. |
 | Scalability | The gateway and services should remain stateless enough to scale horizontally; report history is persisted separately. |
-| Availability | If Gemini is unavailable, the analyzer falls back to heuristic scoring so the system still returns a result. |
+| Availability | If OpenRouter/Gemini are unavailable, the analyzer falls back to heuristic scoring so the system still returns a result. |
 
 ---
 
@@ -88,7 +90,7 @@ flowchart LR
 |---------------------|------------------------|
 | Score repository quality from fetched signals | analyzer-service |
 | Produce human-readable recommendations and risk summary | analyzer-service |
-| Fall back to heuristic scoring if Gemini is unavailable | analyzer-service |
+| Fall back to heuristic scoring if AI providers are unavailable | analyzer-service |
 
 ### 2.5 Identify Resources
 
@@ -116,7 +118,7 @@ flowchart LR
 | Candidate | Type (Utility / Microservice) | Justification |
 |-----------|-------------------------------|---------------|
 | GitHub API integration | Utility | External data acquisition, reusable across repository inspection scenarios |
-| Gemini review engine | Utility | Cross-cutting AI analysis capability with a free-tier fallback path |
+| OpenRouter/Gemini review engine | Utility | Cross-cutting AI analysis capability with provider fallback path |
 | Report persistence | Microservice | Owns historical data and comparison logic independently |
 
 ### 2.8 Service Composition Candidates
@@ -202,8 +204,8 @@ flowchart TD
 flowchart TD
     A[Receive analysis request] --> B{Snapshot present?}
     B -->|No| C[Return 4xx Error]
-    B -->|Yes| D{Gemini key configured?}
-    D -->|Yes| E[Call Gemini API]
+    B -->|Yes| D{OpenRouter or Gemini key configured?}
+    D -->|Yes| E[Call AI provider API]
     D -->|No| F[Use heuristic scoring]
     E --> G{Valid JSON?}
     G -->|Yes| H[(Save analysis run)]

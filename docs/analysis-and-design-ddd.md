@@ -18,7 +18,7 @@
 
 **Business Process**: A user submits a public GitHub repository URL, the system inspects the repository, analyzes quality signals, stores the report, and lets the user compare results over time.
 
-**Actors**: Frontend user, API Gateway, repo-fetcher-service, analyzer-service, report-store-service, GitHub API, Gemini API
+**Actors**: Frontend user, API Gateway, repo-fetcher-service, analyzer-service, report-store-service, GitHub API, OpenRouter API, Gemini API (fallback)
 
 **Scope**: Public repositories only; the system captures metadata, structure, activity, analysis results, and historical reports.
 
@@ -31,7 +31,8 @@ flowchart LR
     G --> A[analyzer-service]
     G --> S[report-store-service]
     R --> GH[GitHub API]
-    A --> AI[Gemini API]
+    A --> AI[OpenRouter API]
+    A --> GF[Gemini API fallback]
 ```
 
 ### 1.2 Existing Automation Systems
@@ -39,7 +40,8 @@ flowchart LR
 | System Name | Type | Current Role | Interaction Method |
 |-------------|------|--------------|-------------------|
 | GitHub API | External service | Repository metadata, README, tree, issues, commits, PRs | REST/HTTP |
-| Gemini API | External service | AI-backed review generation | REST/HTTP |
+| OpenRouter API | External service | Primary AI-backed review generation | REST/HTTP |
+| Gemini API | External service | Optional fallback AI-backed review generation | REST/HTTP |
 | Internal review workflow | Manual process | Replaced by this application | N/A |
 
 ### 1.3 Non-Functional Requirements
@@ -49,7 +51,7 @@ flowchart LR
 | Performance | A single review request should complete in one user action with visible feedback in the dashboard. |
 | Security | Secrets must come from environment variables; the system only accepts public repositories. |
 | Scalability | Services should stay stateless enough to scale independently; persistence is isolated per service. |
-| Availability | If Gemini is unavailable, the analyzer falls back to deterministic heuristic scoring. |
+| Availability | If OpenRouter/Gemini are unavailable, the analyzer falls back to deterministic heuristic scoring. |
 
 ---
 
@@ -99,7 +101,8 @@ graph LR
     GW --> AN[Analysis]
     GW --> RH[Report History]
     RI --> GH[GitHub API]
-    AN --> AI[Gemini API]
+    AN --> AI[OpenRouter API]
+    AN --> GF[Gemini API fallback]
 ```
 
 | Upstream | Downstream | Relationship Type |
@@ -167,8 +170,8 @@ flowchart TD
 flowchart TD
     A[Receive analysis request] --> B{Snapshot present?}
     B -->|No| C[Return 4xx Error]
-    B -->|Yes| D{Gemini available?}
-    D -->|Yes| E[Call Gemini API]
+    B -->|Yes| D{OpenRouter or Gemini available?}
+    D -->|Yes| E[Call AI provider API]
     D -->|No| F[Use heuristic scoring]
     E --> G{Valid JSON?}
     G -->|Yes| H[(Save analysis run)]

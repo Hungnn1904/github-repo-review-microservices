@@ -1,9 +1,9 @@
 # Scoring Optimization Strategies (v2.2+)
 
-> Approaches to enhance repository scoring without hitting Gemini rate limits
+> Approaches to enhance repository scoring without hitting AI provider rate limits (OpenRouter/Gemini)
 
 > Current implementation status (code-verified):
-> - Active: enhanced heuristic rubric, compressed Gemini prompt, model fallback.
+> - Active: enhanced heuristic rubric, compressed AI prompt payloads, provider/model fallback.
 > - Available but not integrated in runtime: analyzer smart cache helper.
 
 ---
@@ -25,7 +25,7 @@
 
 ## Strategy 2: Smart Caching (🧪 AVAILABLE, NOT INTEGRATED)
 
-**What**: Cache Gemini results by repo + snapshot hash for 7 days
+**What**: Cache AI provider results by repo + snapshot hash for 7 days
 
 **File**: `src/cache.py` (created)
 
@@ -33,13 +33,13 @@
 ```python
 from cache import get_cached_analysis, cache_analysis
 
-# Before calling Gemini:
+# Before calling AI provider:
 cached = get_cached_analysis(repo_full_name, snapshot)
 if cached:
     return cached  # Use cache, skip API call
 
-# After Gemini returns:
-cache_analysis(repo_full_name, snapshot, gemini_result)
+# After provider returns:
+cache_analysis(repo_full_name, snapshot, provider_result)
 ```
 
 **Configuration in main.py**:
@@ -53,9 +53,9 @@ async def analyze_snapshot(snapshot):
         analysis = cached
         analysis["cache_hit"] = True
     else:
-        # Fall back to Gemini + heuristic
-        gemini, _ = await _gemini_analysis(snapshot)
-        analysis = gemini or _heuristic_analysis(snapshot)
+        # Fall back to provider + heuristic
+        provider_result, _ = await _openrouter_analysis(snapshot)
+        analysis = provider_result or _heuristic_analysis(snapshot)
         cache_analysis(repo_full_name, snapshot, analysis)
     
     return analysis
@@ -70,12 +70,12 @@ async def analyze_snapshot(snapshot):
 
 ## Strategy 3: Batch Scoring (🔥 ADVANCED)
 
-**What**: Accumulate repos and score with Gemini Batch API (3x cheaper)
+**What**: Accumulate repos and score with provider batch endpoints when available (Gemini Batch API as one option)
 
 **How**:
 1. Queue analysis requests
 2. Batch 100+ requests at once
-3. Use Gemini Batch API (costs ~$0.0003/request vs $0.001/request)
+3. Use provider batch API where supported (Gemini Batch API costs ~$0.0003/request vs $0.001/request)
 4. Poll for results periodically
 
 **Cost**: ~66% savings vs regular API
@@ -98,7 +98,7 @@ src/
 
 ## Strategy 4: Local LLM Fallback (🌟 ENTERPRISE)
 
-**What**: Use open-source LLM (Llama 2, Mistral) as Gemini fallback
+**What**: Use open-source LLM (Llama 2, Mistral) as OpenRouter/Gemini fallback
 
 **Pros**:
 - Zero API costs beyond compute
@@ -109,7 +109,7 @@ src/
 **Cons**:
 - Requires GPU (~6GB VRAM minimum)
 - Higher latency (10-30s vs 2-5s)
-- Quality lower than Gemini
+- Quality may be lower than managed providers
 
 **Setup Options**:
 1. **Ollama** (easiest)
@@ -136,12 +136,12 @@ async def _local_llm_analysis(snapshot):
 
 ## Strategy 5: Weighted Sampling (🎯 PRACTICAL)
 
-**What**: Only call Gemini for high-value repos (stars > 100, active)
+**What**: Only call AI provider for high-value repos (stars > 100, active)
 
 **Logic**:
 ```python
-def should_use_gemini(repo, heuristic_score):
-    # Only pay for Gemini on repos likely to be interesting
+def should_use_ai_provider(repo, heuristic_score):
+# Only pay for AI provider on repos likely to be interesting
     return (
         repo.get("stars", 0) >= 100
         or repo.get("watchers", 0) >= 50
@@ -152,7 +152,7 @@ def should_use_gemini(repo, heuristic_score):
 
 **Effect**: 
 - 70% queries use fast heuristic
-- 30% queries use Gemini for polish
+- 30% queries use AI provider for polish
 - ~30% API cost reduction
 
 ---
@@ -164,7 +164,7 @@ def should_use_gemini(repo, heuristic_score):
 **Use Case**: 
 - Pre-score trending GitHub repos
 - Build warm cache
-- Distribute Gemini quota over time
+- Distribute AI provider quota over time
 
 **Architecture**:
 ```
@@ -172,7 +172,7 @@ frontend → gateway → analyzer
                      ↓
                   [Request Queue]
                      ↓
-              [Async Worker Pool] → Gemini (rate-limited)
+            [Async Worker Pool] → AI Provider (rate-limited)
                      ↓
                   [Cache DB]
 ```
@@ -200,13 +200,13 @@ CACHE_MAX_AGE_DAYS=7
 CACHE_DB_PATH=/tmp/analyzer_cache.db
 
 # Sampling thresholds
-GEMINI_MIN_STARS_FOR_API=100
-GEMINI_MIN_HEURISTIC_SCORE=60
-GEMINI_SAMPLING_RATE=0.30
+AI_PROVIDER_MIN_STARS_FOR_API=100
+AI_PROVIDER_MIN_HEURISTIC_SCORE=60
+AI_PROVIDER_SAMPLING_RATE=0.30
 
 # Batch settings (if using batch API)
-GEMINI_BATCH_SIZE=100
-GEMINI_BATCH_POLL_INTERVAL_SECONDS=300
+AI_PROVIDER_BATCH_SIZE=100
+AI_PROVIDER_BATCH_POLL_INTERVAL_SECONDS=300
 ```
 
 ---
@@ -223,7 +223,7 @@ logger = logging.getLogger("analyzer")
 logger.info(f"Cache hit for {repo_full_name}")
 
 # Log API calls
-logger.info(f"Gemini call for {repo_full_name}", extra={
+logger.info(f"AI provider call for {repo_full_name}", extra={
     "cost_est": "$0.001",
     "latency_ms": 2500,
 })

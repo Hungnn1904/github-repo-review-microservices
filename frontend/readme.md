@@ -35,5 +35,5 @@ docker compose up frontend --build
 ## Scoring Criteria
 
 - **Heuristic**: deterministic rules based on README, LICENSE, tests, CI, Dockerfile, commits, contributors, open issues, and open pull requests.
-- **Gemini**: prompt-based scoring using the same four rubric categories and the repository snapshot as evidence.
+- **AI provider (OpenRouter/Gemini)**: prompt-based scoring using the same four rubric categories and the repository snapshot as evidence.
 - Both modes use the same rubric weights: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.

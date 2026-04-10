@@ -66,7 +66,7 @@ This project centers on one business flow:
 | `Cannot connect to Docker daemon` | Docker Desktop is not running | Start Docker Desktop and wait for it to be ready |
 | `port is already in use` | Another process is using the port | Stop the process or adjust `docker-compose.yml` |
 | `GitHub rate limit exceeded` | No `GITHUB_TOKEN` or traffic is too high | Set `GITHUB_TOKEN` in `.env` |
-| `Gemini service unavailable` | Gemini key or model is not usable | Verify `GEMINI_API_KEY` and `GEMINI_MODEL` |
+| `AI provider unavailable` | OpenRouter/Gemini keys or models are not usable | Verify `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `GEMINI_API_KEY`, and `GEMINI_MODEL` |
 
 ---
 
@@ -82,12 +82,12 @@ The final score is the sum of the four contribution values.
 
 ### Criteria Details
 
-- **Documentation**: heuristic mode checks README presence and length, LICENSE, CONTRIBUTING, and changelog-like files; Gemini mode judges the same area from the snapshot and prompt evidence.
-- **Engineering**: heuristic mode checks tests, CI, Dockerfile, dependency manifests, `src/`, and multi-language signals; Gemini mode evaluates delivery readiness and quality gates from the snapshot.
-- **Activity**: heuristic mode uses commits in the last 90 days, contributors, and open PRs; Gemini mode looks at recent activity signals and contributor diversity.
-- **Maintainability**: heuristic mode uses open issues, SECURITY policy, README + LICENSE, and contributor count; Gemini mode looks at backlog pressure and governance signals.
+- **Documentation**: heuristic mode checks README presence and length, LICENSE, CONTRIBUTING, and changelog-like files; AI provider mode (OpenRouter/Gemini) judges the same area from the snapshot and prompt evidence.
+- **Engineering**: heuristic mode checks tests, CI, Dockerfile, dependency manifests, `src/`, and multi-language signals; AI provider mode (OpenRouter/Gemini) evaluates delivery readiness and quality gates from the snapshot.
+- **Activity**: heuristic mode uses commits in the last 90 days, contributors, and open PRs; AI provider mode (OpenRouter/Gemini) looks at recent activity signals and contributor diversity.
+- **Maintainability**: heuristic mode uses open issues, SECURITY policy, README + LICENSE, and contributor count; AI provider mode (OpenRouter/Gemini) looks at backlog pressure and governance signals.
 
-Heuristic is rule-based and deterministic. Gemini is prompt-based and may vary slightly, but both are normalized into the same output structure.
+Heuristic is rule-based and deterministic. OpenRouter/Gemini AI output is prompt-based and may vary slightly, but both are normalized into the same output structure.
 
 ---
 

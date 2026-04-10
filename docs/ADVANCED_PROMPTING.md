@@ -1,10 +1,12 @@
-# Advanced Prompting Strategies for Gemini Scoring (v2.2+)
+# Advanced Prompting Strategies for AI Scoring (v2.2+)
 
 > Sophisticated techniques to maximize scoring accuracy and minimize API cost simultaneously
 
 > Current implementation status (code-verified):
-> - Active: Few-shot prompt design, semantic compression, multi-model fallback.
+> - Active: Few-shot prompt design, semantic compression, multi-provider/model fallback.
 > - Optional/experimental (not wired in runtime flow): prompt caching payload builder, batch request helper, adaptive temperature helper.
+
+> Note: This guide contains Gemini-specific API examples. In runtime, OpenRouter is also supported as a first-class provider.
 
 ---
 

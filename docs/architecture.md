@@ -22,7 +22,7 @@ Select patterns based on business/technical justifications from your analysis.
 | Saga | No | The flow is linear and can be completed synchronously without long-lived distributed transactions. |
 | Event-driven / Message Queue | No | Not required for the current single-flow assignment scope. |
 | CQRS | No | The system does not need a separate read model beyond report history. |
-| Circuit Breaker | Optional (Recommended) | Useful when GitHub or Gemini becomes unstable; pair with timeout and retry to avoid cascading failures. |
+| Circuit Breaker | Optional (Recommended) | Useful when GitHub or AI providers (OpenRouter/Gemini) become unstable; pair with timeout and retry to avoid cascading failures. |
 | Service Registry / Discovery | No | Docker Compose service DNS is enough for local deployment; Consul/Eureka is unnecessary complexity for this scope. |
 | Other: Backend for Frontend | Yes | The gateway also serves as the orchestration façade for the dashboard. |
 

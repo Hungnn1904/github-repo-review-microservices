@@ -8,7 +8,7 @@ Ready to run as a Docker Compose application. The main deliverable is documented
 
 - [Docker Desktop](https://docs.docker.com/get-docker/) with Docker Compose
 - [Git](https://git-scm.com/)
-- GitHub token and Gemini API key.
+- GitHub token and at least one AI provider key (OpenRouter recommended, Gemini optional).
 
 ---
 
@@ -67,7 +67,8 @@ e02-mid-project-148/
 
 - Copy `.env.example` to `.env`
 - Fill in `GITHUB_TOKEN` if you want higher GitHub API limits
-- Fill in `GEMINI_API_KEY` if you want Gemini-backed scoring
+- Fill in `OPENROUTER_API_KEY` if you want OpenRouter-backed scoring (recommended)
+- Optionally fill in `GEMINI_API_KEY` as an extra fallback provider
 
 ### 2. Run
 
@@ -99,7 +100,7 @@ docker compose down
 ---
 
 ## Notes
-- The analyzer falls back to heuristic scoring if Gemini is unavailable, while preserving the same output schema (`overall_score`, `breakdown`, `recommendations`, and `fallback_reason`).
+- The analyzer falls back to heuristic scoring if OpenRouter and Gemini are both unavailable, while preserving the same output schema (`overall_score`, `breakdown`, `recommendations`, and `fallback_reason`).
 
 ### Breakdown Field Meanings
 
@@ -114,7 +115,7 @@ Final score formula:
 ### How The Criteria Are Scored
 
 - **Heuristic mode**: uses fixed repository signals such as README length, LICENSE, tests, CI, Dockerfile, commits, contributors, open issues, and pull requests.
-- **Gemini mode**: uses the same four rubric categories, but the model reads the repository snapshot and returns a JSON review using the prompt instructions.
+- **AI provider mode (OpenRouter/Gemini)**: uses the same four rubric categories, but the model reads the repository snapshot and returns a JSON review using the prompt instructions.
 - Both modes share the same final rubric weights: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.
 - The UI always shows raw score, weight, and contribution so you can see how the final score is formed.
 
@@ -124,7 +125,7 @@ Final score formula:
 
 Use this lightweight checklist to align with architecture topics 8-9 without overengineering:
 
-- Configure timeouts for outbound HTTP calls (GitHub API, Gemini API, inter-service calls).
+- Configure timeouts for outbound HTTP calls (GitHub API, OpenRouter/Gemini API, inter-service calls).
 - Retry only transient failures (`429`, `5xx`, connection resets) with a small retry budget.
 - Keep retries idempotent to avoid duplicate writes.
 - Log with a request identifier propagated from gateway to downstream services.

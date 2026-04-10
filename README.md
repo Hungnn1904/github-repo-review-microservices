@@ -57,8 +57,10 @@ docker compose up --build
 
 Some noteable .env setting:
 - `GITHUB_TOKEN` In personal access tokens, get a new token (Fine-grained personal access tokens is advisable)
-- `GEMINI_API_KEY` Access Google AI Studio to get an api key
-- `GEMINI_MODEL=gemini-flash-latest` My setting while using free-tier
+- `OPENROUTER_API_KEY` Access OpenRouter dashboard to get an API key
+- `OPENROUTER_MODEL=google/gemini-2.5-flash` Recommended default model
+- `GEMINI_API_KEY` Optional fallback key from Google AI Studio
+- `GEMINI_MODEL=gemini-flash-latest` Optional fallback model while using free-tier
 
 ### Verify
 
@@ -107,7 +109,7 @@ Rubric weights:
 
 The **Scoring rubric reference** panel remains visible as a separate reference block, while **Detailed score breakdown** focuses on concrete points and per-criterion comments for each analysis run.
 
-If Gemini is unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
+If OpenRouter and Gemini are both unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 
