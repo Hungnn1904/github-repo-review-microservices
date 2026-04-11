@@ -1,0 +1,70 @@
+openapi: 3.0.3
+info:
+  title: Repo Analyzer API
+  version: 1.0.0
+  description: Analyze a repository snapshot and store review results.
+servers:
+  - url: http://localhost:5002
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /analyze:
+    post:
+      summary: Analyze a repository snapshot
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - repo_url
+                - snapshot
+              properties:
+                repo_url:
+                  type: string
+                snapshot:
+                  type: object
+      responses:
+        '200':
+          description: Stored analysis run
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          description: Invalid payload
+  /analysis:
+    get:
+      summary: List analysis runs
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Analysis history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object

@@ -1,0 +1,109 @@
+openapi: 3.0.3
+info:
+  title: Report Store API
+  version: 1.0.0
+  description: Persist analysis reports and compare results over time.
+servers:
+  - url: http://localhost:5003
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /reports:
+    get:
+      summary: List reports
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            default: 20
+      responses:
+        '200':
+          description: Report history
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+    post:
+      summary: Store a report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - repo_url
+                - snapshot
+                - analysis
+              properties:
+                repo_url:
+                  type: string
+                snapshot:
+                  type: object
+                analysis:
+                  type: object
+      responses:
+        '200':
+          description: Stored report
+          content:
+            application/json:
+              schema:
+                type: object
+  /reports/{report_id}:
+    get:
+      summary: Get a report by ID
+      parameters:
+        - in: path
+          name: report_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Report detail
+          content:
+            application/json:
+              schema:
+                type: object
+        '404':
+          description: Report not found
+  /reports/compare:
+    get:
+      summary: Compare two reports
+      parameters:
+        - in: query
+          name: left
+          required: true
+          schema:
+            type: integer
+        - in: query
+          name: right
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Comparison result
+          content:
+            application/json:
+              schema:
+                type: object

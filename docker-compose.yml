@@ -1,0 +1,107 @@
+# Docker Compose — Multi-container orchestration
+# Run: docker compose up --build
+# Docs: https://docs.docker.com/compose/
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/postgres-init.sql:ro
+    networks:
+      - app-network
+
+  # ─── Frontend ────────────────────────────────────
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      - gateway
+    networks:
+      - app-network
+
+  # ─── API Gateway ─────────────────────────────────
+  gateway:
+    build: ./gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8000"
+    env_file:
+      - .env
+    depends_on:
+      - repo-fetcher-service
+      - analyzer-service
+      - report-store-service
+    networks:
+      - app-network
+
+  # ─── Repo Fetcher Service ────────────────────────
+  repo-fetcher-service:
+    build: ./services/repo-fetcher-service
+    ports:
+      - "${SERVICE_A_PORT:-5001}:5000"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REPO_FETCHER_DB_NAME: repo_fetcher
+      REPO_FETCHER_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/repo_fetcher
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+
+  # ─── Analyzer Service ────────────────────────────
+  analyzer-service:
+    build: ./services/analyzer-service
+    ports:
+      - "${SERVICE_B_PORT:-5002}:5000"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      ANALYZER_DB_NAME: analyzer
+      ANALYZER_CACHE_DB_NAME: analyzer
+      ANALYZER_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/analyzer
+      ANALYZER_CACHE_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/analyzer
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+
+  # ─── Report Store Service ────────────────────────
+  report-store-service:
+    build: ./services/report-store-service
+    ports:
+      - "${SERVICE_C_PORT:-5003}:5000"
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REPORT_STORE_DB_NAME: report_store
+      REPORT_STORE_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/report_store
+    depends_on:
+      - postgres
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  postgres-data:

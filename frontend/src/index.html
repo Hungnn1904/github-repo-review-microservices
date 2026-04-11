@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GitHub Code Review Agent</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js?v=3"></script>
+    <script defer src="app.js?v=3"></script>
+  </head>
+  <body>
+    <div class="bg-orb orb-one"></div>
+    <div class="bg-orb orb-two"></div>
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Microservices assignment · SOA review platform</p>
+          <h1>GitHub Code Review Agent</h1>
+          <p class="hero-copy">Enter a public GitHub repository URL and get a structured review with deterministic scoring, AI-generated insight, and historical comparisons.</p>
+        </div>
+        <div class="hero-card">
+          <div class="hero-card-topline">
+            <span class="mini-pill">Heuristic-first scoring</span>
+            <span class="mini-pill muted">OpenRouter / Gemini insight</span>
+          </div>
+          <label for="repoUrl">Public repository URL</label>
+          <div class="input-row">
+            <input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" />
+            <button id="analyzeBtn">Analyze</button>
+          </div>
+          <p class="hint">The analyzer always scores with heuristics first, then uses AI to explain the result and add contextual recommendations.</p>
+        </div>
+      </section>
+
+      <section class="grid">
+        <article class="panel score-panel">
+          <div class="panel-head">
+            <h2>Latest score</h2>
+            <span id="scoreBand" class="badge">idle</span>
+          </div>
+          <div class="score-ring" id="scoreRing">0</div>
+          <p id="scoreSummary" class="summary">No analysis yet. The score will appear here after the repository is inspected.</p>
+          <div id="componentBreakdown" class="criteria-box">
+            <strong>Detailed score breakdown</strong>
+            <p class="summary">Run analysis to see component points and detailed comments.</p>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><h2>Repository signals</h2></div>
+          <div id="signals" class="signal-list"></div>
+        </article>
+
+        <article class="panel wide">
+          <div class="panel-head"><h2>AI insight and rationale</h2></div>
+          <div id="insights" class="content-stack"></div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><h2>Health & activity</h2></div>
+          <div id="activity" class="content-stack"></div>
+          <div id="rubricReference" class="criteria-box rubric-reference">
+            <strong>Scoring rubric reference</strong>
+            <ul>
+              <li>Documentation (25%): README depth, contribution docs, license/security docs</li>
+              <li>Engineering (35%): tests, CI quality gates, manifests, delivery readiness</li>
+              <li>Activity (20%): commits (90d), contributor diversity, PR throughput</li>
+              <li>Maintainability (20%): issue pressure, governance docs, bus-factor signals</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="panel">
+          <div class="panel-head"><h2>Analyze performance</h2></div>
+          <div id="performanceTables" class="table-stack">
+            <p class="summary">Run analysis to view fetch and analyze timing metrics.</p>
+          </div>
+        </article>
+
+        <article class="panel wide">
+          <div class="panel-head"><h2>Report history</h2><span class="badge secondary-badge">Saved runs</span></div>
+          <div id="history" class="history-table"></div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>

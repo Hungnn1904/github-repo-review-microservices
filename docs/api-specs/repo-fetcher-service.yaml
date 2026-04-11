@@ -1,0 +1,171 @@
+# ============================================
+# Repo Fetcher Service — OpenAPI 3.0 Specification
+# Docs: https://swagger.io/specification/
+# ============================================
+openapi: 3.0.3
+info:
+  title: Repo Fetcher API
+  version: 1.0.0
+  description: Inspect a public GitHub repository and return structured metadata for analysis.
+servers:
+  - url: http://localhost:5001
+    description: Local development
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+  /repos/inspect:
+    post:
+      summary: Inspect a GitHub repository
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - repo_url
+              properties:
+                repo_url:
+                  type: string
+                  example: https://github.com/octocat/Hello-World
+                refresh:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Repository snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  source:
+                    type: string
+                    example: live
+                  fetched_at:
+                    type: string
+                    format: date-time
+                  repo_url:
+                    type: string
+                  repo:
+                    type: object
+                    properties:
+                      owner:
+                        type: string
+                      name:
+                        type: string
+                      full_name:
+                        type: string
+                      html_url:
+                        type: string
+                      description:
+                        type: string
+                      default_branch:
+                        type: string
+                      primary_language:
+                        type: string
+                      stars:
+                        type: integer
+                      watchers:
+                        type: integer
+                      forks:
+                        type: integer
+                      is_fork:
+                        type: boolean
+                      open_issues:
+                        type: integer
+                      closed_issues:
+                        type: integer
+                      issue_resolution_rate:
+                        type: number
+                      bug_label_ratio:
+                        type: number
+                      stale_open_issue_ratio:
+                        type: number
+                      topics:
+                        type: array
+                        items:
+                          type: string
+                      release_count:
+                        type: integer
+                  documentation:
+                    type: object
+                    properties:
+                      readme_present:
+                        type: boolean
+                      readme_excerpt:
+                        type: string
+                      readme_length:
+                        type: integer
+                      readme_sections:
+                        type: array
+                        items:
+                          type: string
+                      readme_sections_score:
+                        type: integer
+                  structure:
+                    type: object
+                    properties:
+                      top_level_paths:
+                        type: array
+                        items:
+                          type: string
+                      sample_paths:
+                        type: array
+                        items:
+                          type: string
+                      has_tests:
+                        type: boolean
+                      has_dockerfile:
+                        type: boolean
+                      has_ci:
+                        type: boolean
+                  activity:
+                    type: object
+                    properties:
+                      contributor_count:
+                        type: integer
+                      open_pull_requests:
+                        type: integer
+                      commit_count_90d:
+                        type: integer
+                      recent_commit_authors:
+                        type: array
+                        items:
+                          type: string
+                      latest_commit_date:
+                        type: string
+                        format: date-time
+                      commit_consistency:
+                        type: number
+                      contributor_retention:
+                        type: number
+                      pr_merge_rate:
+                        type: number
+                      stale_open_pr_ratio:
+                        type: number
+                      avg_pr_merge_hours:
+                        type: number
+                  languages:
+                    type: object
+                  metadata:
+                    type: object
+                    properties:
+                      tree_warning:
+                        type: string
+        '400':
+          description: Invalid repository URL
+        '502':
+          description: GitHub API error
