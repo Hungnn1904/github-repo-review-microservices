@@ -1,192 +1,162 @@
-# Technical Changelog (Code-impact Versions)
+# Technical Changelog (Narrative + Commit Evidence)
 
 Scope:
 - Branch: main
-- Range: Initial commit -> HEAD (61d8441)
-- Rule: Includes only versions that changed system/runtime/config files.
-- Excludes markdown-only commits.
+- Range: Initial commit -> current main
+- Rule: only versions with code/runtime/config changes are listed as primary milestones.
+- Markdown-only commits are listed separately for traceability.
 
-## Version 0.0.0 - Bootstrap
-Date: 2026-04-03  
-Commit: b0078ab  
-Title: Initial commit
+Current architecture statement:
+- The system now uses heuristic-first scoring for numeric outputs (`overall_score`, `breakdown`).
+- AI providers are used for insight enrichment only (`summary`, `strengths`, `risks`, `recommendations`).
+- If providers fail or hit limits, scoring still works via heuristics.
 
-Question this version answered:
-- What is the minimum baseline structure for a microservices assignment repository?
+## Milestone 1 - AI-centric pipeline baseline
+Date range: 2026-04-03 -> 2026-04-08  
+Commits: b0078ab, 1d50b24
 
-Problem addressed:
-- No project skeleton, no service boundaries, no runtime wiring.
+Story question:
+- Can we build a complete end-to-end system where user submits URL and AI-driven analyzer returns review output?
+
+Problem:
+- No working system at the beginning.
 
 Added:
-- Initial repository structure, Docker Compose, service placeholders, frontend/gateway placeholders.
-- Initial OpenAPI stubs and setup scripts.
+- Full microservice implementation (gateway, repo fetcher, analyzer, report store, frontend).
+- Runtime wiring and service contracts.
 
 Changed:
-- N/A (first version).
+- Replaced placeholder service names with real domain services.
 
 Removed:
-- N/A.
+- Legacy placeholder service files/specs (`service-a`, `service-b`).
 
-Impact:
-- Created a runnable baseline and directory contract for later implementation.
+Outcome:
+- First working flow: submit repo URL, fetch snapshot, analyze, persist report.
 
 ---
 
-## Version 0.1.0 - Service Naming Refactor + Real Implementation Seed
-Date: 2026-04-08  
-Commit: 1d50b24  
-Title: Refine docs and service naming
-
-Question this version answered:
-- How do we move from generic service-a/service-b placeholders to real domain services with executable code?
-
-Problem addressed:
-- Placeholder services did not represent the intended business flow.
-- Missing executable code paths for frontend, gateway, and backend services.
-
-Added:
-- Real services: analyzer-service, repo-fetcher-service, report-store-service.
-- Executable code files for frontend, gateway, and all backend services.
-- New OpenAPI specs for the renamed services.
-
-Changed:
-- Environment and compose wiring to align with renamed services.
-- Dockerfiles and project wiring across stack.
-
-Removed:
-- Old placeholder service definitions and legacy API spec files (service-a/service-b).
-
-Impact:
-- Converted skeleton to a real microservice architecture with clear responsibilities.
-
----
-
-## Version 0.2.0 - Frontend Detailed Score Breakdown
+## Milestone 2 - Criteria upgrade v1 (score explainability)
 Date: 2026-04-09  
-Commit: dcbfa5f  
-Title: feat(frontend): add detailed score breakdown and update docs
+Commits: dcbfa5f, 356bcd7
 
-Question this version answered:
-- How can users understand why a repository got its final score?
+Story question:
+- How do we make score interpretation explicit and consistent?
 
-Problem addressed:
-- UI showed score output with limited transparency.
+Problem:
+- Users could see output but lacked transparent criterion-level explanation.
 
 Added:
-- Detailed score breakdown UI in frontend.
+- Detailed score breakdown UI.
 
 Changed:
-- Frontend rendering flow and presentation style for scoring details.
+- Analyzer and frontend alignment for score semantics.
 
 Removed:
 - N/A.
 
-Impact:
-- Improved explainability for score interpretation at UI layer.
+Outcome:
+- Score became easier to audit (criterion-level visibility).
 
 ---
 
-## Version 0.2.1 - Scoring Consistency Alignment
-Date: 2026-04-09  
-Commit: 356bcd7  
-Title: Align scoring logic and docs consistency
-
-Question this version answered:
-- How do we ensure scoring display in frontend matches analyzer logic?
-
-Problem addressed:
-- Potential drift between computed score details and frontend display semantics.
-
-Added:
-- N/A (focused consistency update).
-
-Changed:
-- Analyzer scoring behavior and frontend score rendering alignment.
-
-Removed:
-- N/A.
-
-Impact:
-- Reduced mismatch risk between backend scoring output and UI interpretation.
-
----
-
-## Version 0.3.0 - Analyzer Reliability + Prompting + Cache
+## Milestone 3 - Advanced AI calling path (first attempt) + rate-limit pressure
 Date: 2026-04-10  
-Commit: 2cabed4  
-Title: feat: improve analyzer scoring flow and align docs
+Commit: 2cabed4
 
-Question this version answered:
-- How do we make analysis more robust and cost/performance aware while preserving output stability?
+Story question:
+- How do we improve AI call quality/reliability under practical limits?
 
-Problem addressed:
-- Analyzer lacked advanced prompt orchestration and cache layer.
-- Need better resilience and consistency for repeated analyses.
+Problem:
+- AI call reliability and provider constraints (including rate-limit pressure) impacted analysis quality/latency.
 
 Added:
-- Analyzer prompt helper module.
+- Advanced prompting helper module.
 - Analyzer cache module.
-- Runtime/env knobs supporting analyzer behavior.
 
 Changed:
-- Main analyzer scoring flow.
-- Report store persistence behavior (storage adjustments).
+- Analyzer flow to better orchestrate provider interactions and response handling.
 
 Removed:
 - N/A.
 
-Impact:
-- Better reliability and repeat-run efficiency in analysis pipeline.
+Outcome:
+- Better call control and lower repeated-call pressure, but provider-limit risk still existed.
 
 ---
 
-## Version 0.3.1 - Provider Configuration Expansion
+## Milestone 4 - Criteria upgrade v2 + provider configuration hardening
 Date: 2026-04-10  
-Commit: 3737666  
-Title: docs: add OpenRouter option across guides
+Commit: 3737666 (plus runtime config updates in nearby code commits)
 
-Question this version answered:
-- How is provider configuration standardized for deployments?
+Story question:
+- How do we keep improving rubric while dealing with provider availability/rate limits?
 
-Problem addressed:
-- Environment defaults/config needed provider option coverage.
+Problem:
+- Criteria were improving, but provider availability still needed stronger operational setup.
 
 Added:
-- OpenRouter-related environment settings in runtime config template.
+- OpenRouter-focused runtime configuration in environment template/docs.
 
 Changed:
-- .env example to support provider selection path.
+- Provider setup path for more stable operation.
 
 Removed:
 - N/A.
 
-Impact:
-- Improved operator readiness for OpenRouter-based runs.
+Outcome:
+- More robust provider configuration, but architecture was still in transition.
 
 ---
 
-## Version 0.4.0 - OpenRouter Priority + Resilient Fallback
+## Milestone 5 - Advanced prompting + criteria upgrade v3 + heuristic fallback stabilization
 Date: 2026-04-11  
-Commit: 61d8441  
-Title: feat: prioritize OpenRouter with resilient AI fallback
+Commits: 61d8441, ce54d59
 
-Question this version answered:
-- How should provider priority and fallback be handled to keep analysis available under API failures?
+Story question:
+- How do we stop score quality from depending on provider health and rate limits?
 
-Problem addressed:
-- Provider path needed clear priority and stronger fallback behavior.
+Problem:
+- Even with better prompting/config, provider path could still bottleneck under rate limits and transient failures.
 
 Added:
-- Resilient fallback branches in analyzer provider orchestration.
+- Resilient provider fallback logic.
+- Richer repository signals (ratios/trends/process metrics) and performance telemetry.
+- Frontend history detail cards and performance tables.
 
 Changed:
-- Analyzer provider selection and error-path handling logic.
+- Finalized heuristic-first scoring architecture.
+- Repositioned AI role to insight enrichment instead of numeric score ownership.
+
+Removed:
+- Compare panel in frontend (replaced by per-report detail expansion).
+
+Outcome:
+- Current stable model: deterministic score + AI insights; better reliability under provider issues.
+
+---
+
+## Milestone 6 - Merge synchronization across remotes
+Date: 2026-04-11  
+Commit: bbc32dc
+
+Story question:
+- How do we keep both repositories in sync after parallel history movement?
+
+Problem:
+- Remote `hung/main` diverged and blocked direct push.
+
+Added:
+- N/A.
+
+Changed:
+- Merged remote-tracking history to unify branch head.
 
 Removed:
 - N/A.
 
-Impact:
-- Higher analysis availability and more predictable behavior under provider instability.
+Outcome:
+- `origin/main` and `hung/main` aligned on the same latest commit.
 
 ---
 
