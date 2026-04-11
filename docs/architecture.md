@@ -38,10 +38,10 @@ Select patterns based on business/technical justifications from your analysis.
 | **Gateway**   | Orchestrates the analysis flow and proxies report queries | FastAPI | 8080 | 8000 |
 | **repo-fetcher-service** | Inspects public GitHub repositories | FastAPI + httpx | 5001 | 5000 |
 | **analyzer-service** | Scores snapshots and generates recommendations | FastAPI + httpx | 5002 | 5000 |
-| **report-store-service** | Persists reports and serves history/detail APIs (comparison endpoint available for API consumers) | FastAPI + SQLite | 5003 | 5000 |
-| **Database A** | Cache storage for repository snapshots | SQLite | local |
-| **Database B** | Analysis run log | SQLite | local |
-| **Database C** | Report history store | SQLite | local |
+| **report-store-service** | Persists reports and serves history/detail APIs (comparison endpoint available for API consumers) | FastAPI + PostgreSQL | 5003 | 5000 |
+| **Database A** | Cache storage for repository snapshots | PostgreSQL | 5432 |
+| **Database B** | Analysis run log | PostgreSQL | 5432 |
+| **Database C** | Report history store | PostgreSQL | 5432 |
 
 ---
 

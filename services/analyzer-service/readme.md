@@ -26,7 +26,7 @@ Heuristic owns the numeric score and AI only enriches the summary, strengths, ri
 |-----------|--------|
 | Language | Python |
 | Framework | FastAPI |
-| Storage | SQLite |
+| Storage | PostgreSQL |
 
 ## API Endpoints
 

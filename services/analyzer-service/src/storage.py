@@ -1,53 +1,69 @@
 import json
-import sqlite3
-from pathlib import Path
-from threading import Lock
+import os
 
-DB_PATH = Path(__file__).resolve().parent / "analysis_runs.db"
-_LOCK = Lock()
+import psycopg2
+
+
+def _database_url() -> str:
+    explicit = os.getenv("ANALYZER_DATABASE_URL")
+    if explicit:
+        return explicit
+    host = os.getenv("DB_HOST", "postgres")
+    port = os.getenv("DB_PORT", "5432")
+    user = os.getenv("DB_USER", "postgres")
+    password = os.getenv("DB_PASSWORD", "postgres")
+    name = os.getenv("ANALYZER_DB_NAME", "analyzer")
+    return f"postgresql://{user}:{password}@{host}:{port}/{name}"
+
+
+def _connect():
+    return psycopg2.connect(_database_url())
 
 
 def init_db() -> None:
-    with _LOCK, sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS analysis_runs (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                repo_url TEXT NOT NULL,
-                provider TEXT NOT NULL,
-                result_json TEXT NOT NULL,
-                created_at TEXT NOT NULL
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                CREATE TABLE IF NOT EXISTS analysis_runs (
+                    id BIGSERIAL PRIMARY KEY,
+                    repo_url TEXT NOT NULL,
+                    provider TEXT NOT NULL,
+                    result_json TEXT NOT NULL,
+                    created_at TIMESTAMPTZ NOT NULL
+                )
+                """
             )
-            """
-        )
-        conn.commit()
 
 
 def save_run(repo_url: str, provider: str, result: dict, created_at: str) -> dict:
-    with _LOCK, sqlite3.connect(DB_PATH) as conn:
-        cursor = conn.execute(
-            """
-            INSERT INTO analysis_runs (repo_url, provider, result_json, created_at)
-            VALUES (?, ?, ?, ?)
-            """,
-            (repo_url, provider, json.dumps(result), created_at),
-        )
-        conn.commit()
-        run_id = cursor.lastrowid
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                INSERT INTO analysis_runs (repo_url, provider, result_json, created_at)
+                VALUES (%s, %s, %s, %s::timestamptz)
+                RETURNING id
+                """,
+                (repo_url, provider, json.dumps(result), created_at),
+            )
+            run_id = cur.fetchone()[0]
     return {"id": run_id, "repo_url": repo_url, "provider": provider, "created_at": created_at, **result}
 
 
 def list_runs(limit: int = 20) -> list[dict]:
-    with _LOCK, sqlite3.connect(DB_PATH) as conn:
-        rows = conn.execute(
-            """
-            SELECT id, repo_url, provider, result_json, created_at
-            FROM analysis_runs
-            ORDER BY id DESC
-            LIMIT ?
-            """,
-            (limit,),
-        ).fetchall()
+    with _connect() as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT id, repo_url, provider, result_json, created_at
+                FROM analysis_runs
+                ORDER BY id DESC
+                LIMIT %s
+                """,
+                (limit,),
+            )
+            rows = cur.fetchall()
     runs: list[dict] = []
     for row in rows:
         payload = json.loads(row[3])

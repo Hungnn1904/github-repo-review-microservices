@@ -3,6 +3,20 @@
 # Docs: https://docs.docker.com/compose/
 
 services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-postgres}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/postgres-init.sql:ro
+    networks:
+      - app-network
+
   # ─── Frontend ────────────────────────────────────
   frontend:
     build: ./frontend
@@ -34,6 +48,13 @@ services:
       - "${SERVICE_A_PORT:-5001}:5000"
     env_file:
       - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REPO_FETCHER_DB_NAME: repo_fetcher
+      REPO_FETCHER_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/repo_fetcher
+    depends_on:
+      - postgres
     networks:
       - app-network
     # healthcheck:
@@ -49,6 +70,15 @@ services:
       - "${SERVICE_B_PORT:-5002}:5000"
     env_file:
       - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      ANALYZER_DB_NAME: analyzer
+      ANALYZER_CACHE_DB_NAME: analyzer
+      ANALYZER_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/analyzer
+      ANALYZER_CACHE_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/analyzer
+    depends_on:
+      - postgres
     networks:
       - app-network
 
@@ -59,23 +89,19 @@ services:
       - "${SERVICE_C_PORT:-5003}:5000"
     env_file:
       - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      REPORT_STORE_DB_NAME: report_store
+      REPORT_STORE_DATABASE_URL: postgresql://${DB_USER:-postgres}:${DB_PASSWORD:-postgres}@postgres:5432/report_store
+    depends_on:
+      - postgres
     networks:
       - app-network
-
-  # ─── Shared Infrastructure (uncomment as needed) ─
-  # db:
-  #   image: postgres:16-alpine    # or mysql:8, mongo:7, etc.
-  #   ports:
-  #     - "${DB_PORT:-5432}:5432"
-  #   environment:
-  #     POSTGRES_DB: ${DB_NAME:-mydb}
-  #     POSTGRES_USER: ${DB_USER:-admin}
-  #     POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
-  #   volumes:
-  #     - db-data:/var/lib/postgresql/data
-  #   networks:
-  #     - app-network
 
 networks:
   app-network:
     driver: bridge
+
+volumes:
+  postgres-data:

@@ -21,7 +21,7 @@ It collects:
 |-----------|--------|
 | Language | Python |
 | Framework | FastAPI |
-| Storage | SQLite |
+| Storage | PostgreSQL |
 
 ## API Endpoints
 

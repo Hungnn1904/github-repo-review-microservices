@@ -187,7 +187,7 @@ flowchart TD
 ```mermaid
 flowchart TD
     A[Receive report payload] --> B{Valid?}
-    B -->|Yes| C[(Save report to SQLite)]
+    B -->|Yes| C[(Save report to PostgreSQL)]
     C --> D[Return persisted report]
     B -->|No| E[Return 4xx Error]
 ```

@@ -19,9 +19,9 @@ graph LR
     GW --> SA[repo-fetcher-service :5000]
     GW --> SB[analyzer-service :5000]
     GW --> SC[report-store-service :5000]
-    SA --> DB1[(SQLite Cache)]
-    SB --> DB2[(SQLite Analysis Log)]
-    SC --> DB3[(SQLite Reports)]
+    SA --> DB1[(PostgreSQL)]
+    SB --> DB2[(PostgreSQL)]
+    SC --> DB3[(PostgreSQL)]
 ```
 
 | Component | Responsibility | Tech Stack | Host Port | Container Port |
@@ -30,7 +30,7 @@ graph LR
 | Gateway | Orchestrates the review flow | FastAPI | 8080 | 8000 |
 | repo-fetcher-service | Fetches GitHub metadata and repo structure | FastAPI + httpx | 5001 | 5000 |
 | analyzer-service | Reviews snapshots with AI + advanced heuristics | FastAPI + httpx | 5002 | 5000 |
-| report-store-service | Persists reports and serves report history/detail | FastAPI + SQLite | 5003 | 5000 |
+| report-store-service | Persists reports and serves report history/detail | FastAPI + PostgreSQL | 5003 | 5000 |
 
 Notes:
 - Use **host ports** (`8080`, `5001`, `5002`, `5003`) only when calling services from your browser or local machine.

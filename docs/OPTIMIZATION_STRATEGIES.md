@@ -197,7 +197,7 @@ frontend → gateway → analyzer
 ```bash
 # Cache settings
 CACHE_MAX_AGE_DAYS=7
-CACHE_DB_PATH=/tmp/analyzer_cache.db
+ANALYZER_CACHE_DATABASE_URL=postgresql://postgres:postgres@postgres:5432/analyzer
 
 # Sampling thresholds
 AI_PROVIDER_MIN_STARS_FOR_API=100

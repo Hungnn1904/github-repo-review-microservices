@@ -160,6 +160,35 @@ Outcome:
 
 ---
 
+## Milestone 7 - Database migration (SQLite -> PostgreSQL)
+Date: 2026-04-11
+
+Story question:
+- How do we make persistence more production-ready and consistent across services?
+
+Problem:
+- SQLite was simple for local demos but limited for concurrent multi-service workloads and shared runtime environments.
+
+Added:
+- PostgreSQL service in Docker Compose.
+- Database initialization script for service databases.
+- PostgreSQL driver dependency in backend services.
+
+Changed:
+- Repository cache storage moved to PostgreSQL.
+- Analyzer run storage moved to PostgreSQL.
+- Report storage moved to PostgreSQL.
+- Analyzer cache backend moved from file-based SQLite to PostgreSQL table.
+- Environment templates and architecture docs updated to PostgreSQL-based deployment.
+
+Removed:
+- SQLite-only runtime assumptions in service storage layers and configuration guidance.
+
+Outcome:
+- End-to-end analyze flow now runs with PostgreSQL-backed persistence for all services.
+
+---
+
 ## Excluded (Markdown-only) Versions
 These commits were intentionally excluded from version sections because they only changed .md files:
 
