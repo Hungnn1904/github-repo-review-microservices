@@ -1,6 +1,6 @@
 # GitHub Code Review Agent
 
-> A microservices system that inspects a public GitHub repository, analyzes its codebase quality, and stores review reports for comparison over time.
+> A microservices system that inspects a public GitHub repository, analyzes codebase quality, and stores report history with detailed drill-down per run.
 
 > See [`GETTING_STARTED.md`](GETTING_STARTED.md) for setup instructions and workflow guide.
 
@@ -34,11 +34,11 @@ graph LR
 
 | Component | Responsibility | Tech Stack | Host Port | Container Port |
 |-----------|----------------|------------|-----------|----------------|
-| Frontend | Dashboard, repo input, history, comparison | HTML/CSS/JavaScript | 3000 | 3000 |
+| Frontend | Dashboard, repo input, history, detailed report cards | HTML/CSS/JavaScript | 3000 | 3000 |
 | Gateway | Orchestrates the review flow | FastAPI | 8080 | 8000 |
 | repo-fetcher-service | Fetches GitHub metadata and repo structure | FastAPI + httpx | 5001 | 5000 |
 | analyzer-service | Reviews snapshots with AI + advanced heuristics | FastAPI + httpx | 5002 | 5000 |
-| report-store-service | Persists reports and compares past runs | FastAPI + SQLite | 5003 | 5000 |
+| report-store-service | Persists reports and serves report history/detail | FastAPI + SQLite | 5003 | 5000 |
 
 Notes:
 - Use **host ports** (`8080`, `5001`, `5002`, `5003`) only when calling services from your browser or local machine.
@@ -109,7 +109,13 @@ Rubric weights:
 
 The **Scoring rubric reference** panel remains visible as a separate reference block, while **Detailed score breakdown** focuses on concrete points and per-criterion comments for each analysis run.
 
-If OpenRouter and Gemini are both unavailable, the service falls back to heuristic analysis and still returns the same structured output schema.
+Additional frontend outputs:
+
+- **Repository metrics table** and **Process quality metrics table** for fetched signals.
+- **Analyze performance panel** with snapshot fetch latency, GitHub API call counts, and analyzer runtime.
+- **Report history detail cards** (expand/collapse per report) to inspect stored score breakdown, review notes, and run performance.
+
+Heuristic scoring always produces the score. If OpenRouter and Gemini are both unavailable, the service still returns the heuristic report and simply skips AI enrichment.
 
 See [`docs/architecture.md`](docs/architecture.md) for the full rationale and incremental implementation plan.
 

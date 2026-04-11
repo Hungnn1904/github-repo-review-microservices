@@ -5,12 +5,14 @@ Cache AI results by repo_full_name + snapshot hash.
 
 import hashlib
 import json
+import os
 import sqlite3
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 DB_PATH = Path("/tmp/analyzer_cache.db")
+CACHE_SCHEMA_VERSION = "v3"
 
 
 def _init_cache_db() -> None:
@@ -41,6 +43,7 @@ def _snapshot_hash(snapshot: dict[str, Any]) -> str:
     """Generate deterministic hash of snapshot."""
     # Use critical fields only (not timestamps)
     key_fields = {
+        "cache_schema_version": CACHE_SCHEMA_VERSION,
         "repo": snapshot.get("repo", {}),
         "documentation": snapshot.get("documentation", {}),
         "structure": snapshot.get("structure", {}),
@@ -59,6 +62,7 @@ def get_cached_analysis(
     max_age_days: invalidate cache if older than this.
     """
     _init_cache_db()
+    cache_days = int(os.getenv("CACHE_MAX_AGE_DAYS", str(max_age_days)) or max_age_days)
     snap_hash = _snapshot_hash(snapshot)
 
     conn = sqlite3.connect(DB_PATH)
@@ -76,7 +80,7 @@ def get_cached_analysis(
     cached_at = datetime.fromisoformat(cached_at_str)
 
     # Check age
-    if (datetime.now(UTC) - cached_at.replace(tzinfo=UTC)).days > max_age_days:
+    if (datetime.now(UTC) - cached_at.replace(tzinfo=UTC)).days > cache_days:
         return None  # Cache expired
 
     return json.loads(result_json)

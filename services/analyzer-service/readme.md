@@ -5,9 +5,9 @@
 `analyzer-service` turns the repository snapshot into a review report.
 
 It performs:
-- heuristic scoring when no AI key is configured
-- OpenRouter-backed analysis when `OPENROUTER_API_KEY` is available
-- optional Gemini-backed fallback when `GEMINI_API_KEY` is available
+- heuristic scoring for the numeric breakdown in all cases
+- OpenRouter-backed insight generation when `OPENROUTER_API_KEY` is available
+- optional Gemini-backed fallback insight generation when `GEMINI_API_KEY` is available
 - report logging for later review
 
 The service always returns a consistent analysis schema, including:
@@ -17,6 +17,8 @@ The service always returns a consistent analysis schema, including:
 - `rubric_version` and `scoring_weights`
 - `generated_by` (`openrouter`, `gemini`, or `heuristic`)
 - `fallback_reason` (set when AI provider path is not used)
+
+Heuristic owns the numeric score and AI only enriches the summary, strengths, risks, and recommendations.
 
 ## Tech Stack
 
@@ -48,7 +50,7 @@ The service always returns a consistent analysis schema, including:
 ## Scoring Semantics
 
 - The rubric uses weighted categories: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.
-- `breakdown` values are raw criterion scores (`0-100`) before weighting.
+- `breakdown` values are raw criterion scores (`0-100`) computed by the heuristic engine.
 - The service computes `overall_score` from weighted `breakdown` for consistency across heuristic and AI-provider paths.
 - Frontend displays each criterion contribution as `round(raw * weight)` and total as their sum.
 
@@ -59,7 +61,7 @@ The service always returns a consistent analysis schema, including:
   - Engineering: tests, CI, Dockerfile, dependency manifest, `src/`, multi-language signals.
   - Activity: commits in the last 90 days, contributors, open pull requests.
   - Maintainability: open issues, SECURITY policy, README + LICENSE, contributor count.
-- **AI provider mode (OpenRouter/Gemini)**: the service sends the repository snapshot and rubric prompt to a configured provider, which returns a strict JSON review.
+- **AI provider mode (OpenRouter/Gemini)**: the service sends the compressed snapshot plus heuristic breakdown to a configured provider, which returns insight only.
 - Both modes normalize into the same schema so the frontend can render them identically.
 
 ## Running Locally

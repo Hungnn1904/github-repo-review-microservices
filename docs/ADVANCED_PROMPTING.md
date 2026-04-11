@@ -3,10 +3,10 @@
 > Sophisticated techniques to maximize scoring accuracy and minimize API cost simultaneously
 
 > Current implementation status (code-verified):
-> - Active: Few-shot prompt design, semantic compression, multi-provider/model fallback.
+> - Active in legacy/material docs only: few-shot prompt design, semantic compression, multi-provider/model fallback.
 > - Optional/experimental (not wired in runtime flow): prompt caching payload builder, batch request helper, adaptive temperature helper.
 
-> Note: This guide contains Gemini-specific API examples. In runtime, OpenRouter is also supported as a first-class provider.
+> Note: Runtime now uses heuristic-first scoring and asks AI providers for insight only. The Gemini-specific examples below are retained for reference.
 
 ---
 

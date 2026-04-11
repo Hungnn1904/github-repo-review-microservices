@@ -16,7 +16,7 @@
 
 **Domain**: Developer tooling and repository quality review
 
-**Business Process**: A user submits a public GitHub repository URL, the system inspects the repository, analyzes quality signals, stores the report, and lets the user compare results over time.
+**Business Process**: A user submits a public GitHub repository URL, the system inspects the repository, analyzes quality signals, stores the report, and lets the user inspect historical runs in detail over time.
 
 **Actors**: Frontend user, API Gateway, repo-fetcher-service, analyzer-service, report-store-service, GitHub API, OpenRouter API, Gemini API (fallback)
 
@@ -51,7 +51,7 @@ flowchart LR
 | Performance | A single review request should complete in one user action with visible feedback in the dashboard. |
 | Security | Secrets must come from environment variables; the system only accepts public repositories. |
 | Scalability | Services should stay stateless enough to scale independently; persistence is isolated per service. |
-| Availability | If OpenRouter/Gemini are unavailable, the analyzer falls back to deterministic heuristic scoring. |
+| Availability | The analyzer always returns deterministic heuristic scoring and uses OpenRouter/Gemini only to enrich the result when available. |
 
 ---
 
@@ -64,7 +64,7 @@ flowchart LR
 | 1 | RepoUrlSubmitted | User | A public GitHub repository URL is submitted. |
 | 2 | RepositorySnapshotCollected | repo-fetcher-service | Repository metadata and structure are captured. |
 | 3 | RepositoryAnalyzed | analyzer-service | The snapshot is scored and summarized. |
-| 4 | ReportStored | report-store-service | The analysis result is persisted for later history and comparison. |
+| 4 | ReportStored | report-store-service | The analysis result is persisted for later history and detailed inspection. |
 | 5 | ReportsCompared | report-store-service | Two saved reports are compared for score and activity deltas. |
 
 ### 2.2 Commands and Actors
@@ -90,8 +90,8 @@ flowchart LR
 | Bounded Context | Aggregates | Responsibility |
 |-----------------|------------|----------------|
 | Repository Inspection | RepositorySnapshot | Collect GitHub data and normalize it into a reusable snapshot. |
-| Analysis | AnalysisRun | Apply AI-backed or heuristic review logic and produce a stable score model. |
-| Report History | Report | Persist final reports and compare saved runs. |
+| Analysis | AnalysisRun | Apply deterministic review logic and enrich it with AI-backed insight when available. |
+| Report History | Report | Persist final reports and inspect saved runs in detail. |
 
 ### 2.5 Context Map
 
@@ -101,8 +101,9 @@ graph LR
     GW --> AN[Analysis]
     GW --> RH[Report History]
     RI --> GH[GitHub API]
-    AN --> AI[OpenRouter API]
-    AN --> GF[Gemini API fallback]
+    AN --> H[Heuristic scoring]
+    H --> AI[OpenRouter API]
+    H --> GF[Gemini API fallback]
 ```
 
 | Upstream | Downstream | Relationship Type |
@@ -170,14 +171,15 @@ flowchart TD
 flowchart TD
     A[Receive analysis request] --> B{Snapshot present?}
     B -->|No| C[Return 4xx Error]
-    B -->|Yes| D{OpenRouter or Gemini available?}
-    D -->|Yes| E[Call AI provider API]
-    D -->|No| F[Use heuristic scoring]
-    E --> G{Valid JSON?}
-    G -->|Yes| H[(Save analysis run)]
-    G -->|No| F
-    F --> H
-    H --> I[Return analysis]
+    B -->|Yes| D[Run heuristic scoring]
+    D --> E{OpenRouter or Gemini available?}
+    E -->|Yes| F[Call AI provider API for insight]
+    E -->|No| G[Skip AI enrichment]
+    F --> H{Valid JSON?}
+    H -->|Yes| I[(Save analysis run)]
+    H -->|No| I
+    G --> I
+    I --> J[Return analysis]
 ```
 
 **report-store-service**

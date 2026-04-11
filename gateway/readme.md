@@ -12,7 +12,7 @@ The gateway is the single public entry point. It coordinates the full review flo
 - request orchestration
 - CORS handling for the frontend
 - upstream error normalization
-- report lookup and comparison proxying
+- report history and detail proxying
 
 ## Tech Stack
 

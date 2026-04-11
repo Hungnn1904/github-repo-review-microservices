@@ -6,9 +6,13 @@
 
 It collects:
 - repository metadata
+- watchers, forks, and fork status
 - README presence and excerpt
+- README section signals (install/usage/contributing/architecture/testing)
 - tree structure sample
 - contributor and commit activity
+- latest commit timestamp, releases, topics, and issue resolution rate
+- trend/ratio signals such as PR merge rate, stale PR ratio, commit consistency, contributor retention, and bug-label ratio
 - basic delivery signals such as Dockerfile and CI detection
 
 ## Tech Stack

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GitHub Code Review Agent</title>
     <link rel="stylesheet" href="styles.css" />
-    <script src="config.js?v=2"></script>
-    <script defer src="app.js?v=2"></script>
+    <script src="config.js?v=3"></script>
+    <script defer src="app.js?v=3"></script>
   </head>
   <body>
     <div class="bg-orb orb-one"></div>
@@ -14,17 +14,21 @@
     <main class="shell">
       <section class="hero">
         <div>
-          <p class="eyebrow">Microservices assignment</p>
+          <p class="eyebrow">Microservices assignment · SOA review platform</p>
           <h1>GitHub Code Review Agent</h1>
-          <p class="hero-copy">Enter a public GitHub repository URL and get a structured review with repo metadata, activity signals, and AI-backed recommendations.</p>
+          <p class="hero-copy">Enter a public GitHub repository URL and get a structured review with deterministic scoring, AI-generated insight, and historical comparisons.</p>
         </div>
         <div class="hero-card">
+          <div class="hero-card-topline">
+            <span class="mini-pill">Heuristic-first scoring</span>
+            <span class="mini-pill muted">OpenRouter / Gemini insight</span>
+          </div>
           <label for="repoUrl">Public repository URL</label>
           <div class="input-row">
             <input id="repoUrl" type="url" placeholder="https://github.com/owner/repo" />
             <button id="analyzeBtn">Analyze</button>
           </div>
-          <p class="hint">If Gemini is not configured, the analyzer falls back to local heuristics and still returns a full report.</p>
+          <p class="hint">The analyzer always scores with heuristics first, then uses AI to explain the result and add contextual recommendations.</p>
         </div>
       </section>
 
@@ -35,7 +39,7 @@
             <span id="scoreBand" class="badge">idle</span>
           </div>
           <div class="score-ring" id="scoreRing">0</div>
-          <p id="scoreSummary" class="summary">No analysis yet.</p>
+          <p id="scoreSummary" class="summary">No analysis yet. The score will appear here after the repository is inspected.</p>
           <div id="componentBreakdown" class="criteria-box">
             <strong>Detailed score breakdown</strong>
             <p class="summary">Run analysis to see component points and detailed comments.</p>
@@ -48,7 +52,7 @@
         </article>
 
         <article class="panel wide">
-          <div class="panel-head"><h2>AI insights</h2></div>
+          <div class="panel-head"><h2>AI insight and rationale</h2></div>
           <div id="insights" class="content-stack"></div>
         </article>
 
@@ -66,20 +70,16 @@
           </div>
         </article>
 
-        <article class="panel wide">
-          <div class="panel-head"><h2>Report history</h2></div>
-          <div id="history" class="history-table"></div>
+        <article class="panel">
+          <div class="panel-head"><h2>Analyze performance</h2></div>
+          <div id="performanceTables" class="table-stack">
+            <p class="summary">Run analysis to view fetch and analyze timing metrics.</p>
+          </div>
         </article>
 
         <article class="panel wide">
-          <div class="panel-head"><h2>Compare reports</h2></div>
-          <p class="summary">Pick two saved reports, then compare score and activity deltas.</p>
-          <div class="compare-row">
-            <select id="leftReport"></select>
-            <select id="rightReport"></select>
-            <button id="compareBtn" class="secondary">Compare</button>
-          </div>
-          <pre id="compareOutput" class="compare-output">Compare two reports to see score deltas.</pre>
+          <div class="panel-head"><h2>Report history</h2><span class="badge secondary-badge">Saved runs</span></div>
+          <div id="history" class="history-table"></div>
         </article>
       </section>
     </main>

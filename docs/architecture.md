@@ -34,11 +34,11 @@ Select patterns based on business/technical justifications from your analysis.
 
 | Component     | Responsibility | Tech Stack      | Host Port | Container Port |
 |---------------|----------------|-----------------|-----------|----------------|
-| **Frontend**  | Dashboard, report history, score visualization | HTML/CSS/JavaScript + Nginx | 3000 | 3000 |
+| **Frontend**  | Dashboard, report history detail cards, score and performance visualization | HTML/CSS/JavaScript + Nginx | 3000 | 3000 |
 | **Gateway**   | Orchestrates the analysis flow and proxies report queries | FastAPI | 8080 | 8000 |
 | **repo-fetcher-service** | Inspects public GitHub repositories | FastAPI + httpx | 5001 | 5000 |
 | **analyzer-service** | Scores snapshots and generates recommendations | FastAPI + httpx | 5002 | 5000 |
-| **report-store-service** | Persists reports and handles comparisons | FastAPI + SQLite | 5003 | 5000 |
+| **report-store-service** | Persists reports and serves history/detail APIs (comparison endpoint available for API consumers) | FastAPI + SQLite | 5003 | 5000 |
 | **Database A** | Cache storage for repository snapshots | SQLite | local |
 | **Database B** | Analysis run log | SQLite | local |
 | **Database C** | Report history store | SQLite | local |

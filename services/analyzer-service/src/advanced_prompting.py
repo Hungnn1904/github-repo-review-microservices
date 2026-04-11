@@ -1,9 +1,8 @@
 """
-Advanced prompt engineering strategies for Gemini scoring.
-- Few-shot prompting: Examples to guide better scoring
-- Prompt caching: 90% token cost reduction
-- Semantic compression: Send only essential data
-- Temperature tuning: Consistency improvements
+Prompt helpers for AI insight generation.
+
+The analyzer now uses heuristic scoring for the numeric breakdown and asks
+the AI provider to explain the result, add context, and suggest actions.
 """
 
 import json
@@ -11,98 +10,48 @@ from typing import Any
 
 
 # ============================================================================
-# 1. FEW-SHOT EXAMPLES - Train Gemini with concrete examples
+# 1. INSIGHT PROMPT - Heuristic scoring already done upstream
 # ============================================================================
 
-SCORING_EXAMPLES = """
-EXAMPLE 1 - High Quality Repository (django):
-{
-  "repo": {"full_name": "django/django", "stars": 75000, "open_issues": 300},
-  "documentation": {"readme_present": true, "readme_length": 8500},
-  "structure": {"has_tests": true, "has_ci": true, "has_dockerfile": false},
-  "activity": {"commit_count_90d": 450, "contributor_count": 200, "open_pull_requests": 30}
-}
-Expected breakdown: {
-  "documentation": 95,
-  "engineering": 90,
-  "activity": 92,
-  "maintainability": 88,
-  "overall_score": 91
-}
+def build_advanced_prompt(snapshot: dict[str, Any], heuristic_analysis: dict[str, Any], provider_name: str = "AI provider") -> str:
+        """Build a prompt that asks the AI to explain heuristic scores and add insight."""
+        prompt_payload = {
+                "provider": provider_name,
+                "heuristic_analysis": {
+                        "overall_score": heuristic_analysis.get("overall_score"),
+                        "score_band": heuristic_analysis.get("score_band"),
+                        "summary": heuristic_analysis.get("summary"),
+                        "strengths": heuristic_analysis.get("strengths", []),
+                        "risks": heuristic_analysis.get("risks", []),
+                        "recommendations": heuristic_analysis.get("recommendations", []),
+                        "breakdown": heuristic_analysis.get("breakdown", {}),
+                        "rubric_version": heuristic_analysis.get("rubric_version"),
+                },
+                "repository_snapshot": snapshot,
+        }
 
-EXAMPLE 2 - Medium Quality Repository (academic project):
-{
-  "repo": {"full_name": "example/ml-research", "stars": 50, "open_issues": 15},
-  "documentation": {"readme_present": true, "readme_length": 1200},
-  "structure": {"has_tests": true, "has_ci": false, "has_dockerfile": false},
-  "activity": {"commit_count_90d": 8, "contributor_count": 2, "open_pull_requests": 0}
-}
-Expected breakdown: {
-  "documentation": 70,
-  "engineering": 55,
-  "activity": 45,
-  "maintainability": 60,
-  "overall_score": 59
-}
+        return f"""You are a software quality reviewer.
 
-EXAMPLE 3 - Low Quality Repository (abandoned):
-{
-  "repo": {"full_name": "example/old-project", "stars": 10, "open_issues": 250},
-  "documentation": {"readme_present": false, "readme_length": 0},
-  "structure": {"has_tests": false, "has_ci": false, "has_dockerfile": false},
-  "activity": {"commit_count_90d": 0, "contributor_count": 1, "open_pull_requests": 0}
-}
-Expected breakdown: {
-  "documentation": 10,
-  "engineering": 20,
-  "activity": 5,
-  "maintainability": 15,
-  "overall_score": 15
-}
-"""
-
-
-# ============================================================================
-# 2. ADVANCED PROMPT - Few-shot + better structure + constraints
-# ============================================================================
-
-def build_advanced_prompt(snapshot: dict[str, Any]) -> str:
-    """Build highly optimized prompt with few-shot examples."""
-    return f"""You are a software quality reviewer. Score repositories 0-100.
-
-Rubric (language-agnostic):
-- documentation (25%): README, guides, licenses, policies
-- engineering (35%): tests, CI, Docker, dependencies, code structure
-- activity (20%): commits, contributors, PR velocity
-- maintainability (20%): issue backlog, governance, resilience
-
-EXAMPLES:
-1. django/django (75K stars, full docs, 200 contributors, active) → Score 91
-2. ml-research (50 stars, basic docs, 2 contributors, minimal) → Score 59
-3. old-project (10 stars, no docs, 1 contributor, inactive) → Score 15
+The numeric score has already been computed by a deterministic heuristic engine.
+Do NOT change the score or invent a new breakdown.
+Your job is to explain the heuristic result, add context, and propose concrete improvements.
 
 Rules:
-1. All scores 0-100 integers
-2. Fair across all languages
-3. Use only snapshot data
-4. Scores must be consistent with examples
+1. Do not output overall_score or breakdown values.
+2. Do not re-score the repository.
+3. Keep the response concise, specific, and actionable.
+4. Prefer evidence from the repository snapshot and the heuristic result.
 
-Repository to score:
-{json.dumps(snapshot, ensure_ascii=False, indent=2)}
+Input JSON:
+{json.dumps(prompt_payload, ensure_ascii=False, indent=2)}
 
 Return ONLY this JSON (no markdown):
 {{
-    "overall_score": <0-100>,
-    "summary": "<1-2 sentences>",
-    "strengths": [<3-5 strings>],
-    "risks": [<3-5 strings>],
-    "recommendations": [<3-5 strings>],
-    "breakdown": {{
-        "documentation": <0-100>,
-        "engineering": <0-100>,
-        "activity": <0-100>,
-        "maintainability": <0-100>
-    }}
+        "summary": "<1-2 sentences explaining the result>",
+        "strengths": [<3-5 strings>],
+        "risks": [<3-5 strings>],
+        "recommendations": [<3-5 strings>],
+        "notes": [<optional short strings>]
 }}"""
 
 
@@ -156,7 +105,8 @@ def compress_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
         "documentation": {
             "readme_present": docs.get("readme_present"),
             "readme_length": docs.get("readme_length"),
-            "readme_summary": docs.get("readme_summary")[:300] if docs.get("readme_summary") else None,
+            "readme_excerpt": docs.get("readme_excerpt")[:300] if docs.get("readme_excerpt") else None,
+            "readme_sections": docs.get("readme_sections", []),
         },
         "structure": {
             "has_tests": structure.get("has_tests"),
@@ -169,6 +119,11 @@ def compress_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
             "contributor_count": activity.get("contributor_count"),
             "open_pull_requests": activity.get("open_pull_requests"),
             "latest_commit_date": activity.get("latest_commit_date"),
+            "commit_consistency": activity.get("commit_consistency"),
+            "contributor_retention": activity.get("contributor_retention"),
+            "pr_merge_rate": activity.get("pr_merge_rate"),
+            "stale_open_pr_ratio": activity.get("stale_open_pr_ratio"),
+            "avg_pr_merge_hours": activity.get("avg_pr_merge_hours"),
         },
         "languages": {
             lang: count

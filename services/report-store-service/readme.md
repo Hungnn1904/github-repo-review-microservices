@@ -2,7 +2,7 @@
 
 ## Overview
 
-`report-store-service` persists the final review reports and exposes comparison endpoints so the UI can revisit prior analyses.
+`report-store-service` persists final review reports and exposes history/detail endpoints so the UI can revisit prior analyses. The compare endpoint remains available for API consumers.
 
 ## Tech Stack
 

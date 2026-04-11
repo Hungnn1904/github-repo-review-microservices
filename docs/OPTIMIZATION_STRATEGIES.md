@@ -3,8 +3,8 @@
 > Approaches to enhance repository scoring without hitting AI provider rate limits (OpenRouter/Gemini)
 
 > Current implementation status (code-verified):
-> - Active: enhanced heuristic rubric, compressed AI prompt payloads, provider/model fallback.
-> - Available but not integrated in runtime: analyzer smart cache helper.
+> - Active: enhanced heuristic rubric, heuristic-first AI insight flow, provider/model fallback, cache integration.
+> - Experimental/optional: prompt caching payload builder, batch request helper, adaptive temperature helper.
 
 ---
 
@@ -23,7 +23,7 @@
 
 ---
 
-## Strategy 2: Smart Caching (🧪 AVAILABLE, NOT INTEGRATED)
+## Strategy 2: Smart Caching (✅ INTEGRATED)
 
 **What**: Cache AI provider results by repo + snapshot hash for 7 days
 
@@ -53,9 +53,9 @@ async def analyze_snapshot(snapshot):
         analysis = cached
         analysis["cache_hit"] = True
     else:
-        # Fall back to provider + heuristic
-        provider_result, _ = await _openrouter_analysis(snapshot)
-        analysis = provider_result or _heuristic_analysis(snapshot)
+        heuristic = _heuristic_analysis(snapshot)
+        provider_result, _ = await _openrouter_analysis(snapshot, heuristic)
+        analysis = provider_result or heuristic
         cache_analysis(repo_full_name, snapshot, analysis)
     
     return analysis

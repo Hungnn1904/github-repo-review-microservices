@@ -16,11 +16,11 @@
 
 **Domain**: Developer tools and code quality automation
 
-**Business Process**: A user submits a public GitHub repository URL and receives a structured review report that summarizes repo metadata, delivery signals, activity, and AI-backed quality recommendations.
+**Business Process**: A user submits a public GitHub repository URL and receives a structured review report that summarizes repo metadata, delivery signals, activity, deterministic scores, and AI-backed insight.
 
 **Actors**: Repository owner, reviewer, frontend user, API Gateway, repo fetcher service, analyzer service, report store service, GitHub API, OpenRouter API, Gemini API (fallback)
 
-**Scope**: Public GitHub repositories only; the system inspects metadata and structure, reviews the snapshot, persists reports, and displays historical comparisons.
+**Scope**: Public GitHub repositories only; the system inspects metadata and structure, reviews the snapshot, persists reports, and displays historical runs with detailed drill-down.
 
 **Process Diagram:**
 
@@ -38,7 +38,7 @@ flowchart LR
     GW --> RS[report-store-service saves report]
     RS --> GW
     GW --> FE
-    FE --> OUT[Show score, insights, history, compare]
+    FE --> OUT[Show score, insights, history detail, performance]
 ```
 
 ### 1.2 Existing Automation Systems
@@ -57,7 +57,7 @@ flowchart LR
 | Performance | A review request should complete in a single user action with intermediate progress visible in the dashboard. |
 | Security | API keys must be provided through environment variables; the system only accepts public repositories. |
 | Scalability | The gateway and services should remain stateless enough to scale horizontally; report history is persisted separately. |
-| Availability | If OpenRouter/Gemini are unavailable, the analyzer falls back to heuristic scoring so the system still returns a result. |
+| Availability | The heuristic engine always produces a score; if OpenRouter/Gemini are unavailable, the analyzer still returns the heuristic report without AI enrichment. |
 
 ---
 
@@ -72,7 +72,7 @@ flowchart LR
 | 3 | Fetch repo metadata | repo-fetcher-service | Read repo metadata, README, languages, commits, issues, PRs |
 | 4 | Inspect repository structure | repo-fetcher-service | Capture top-level folders, file tree sample, CI and Docker signals |
 | 5 | Generate review analysis | analyzer-service | Score the repo and produce strengths, risks, recommendations | 
-| 6 | Persist report | report-store-service | Store snapshot and analysis for later comparison | 
+| 6 | Persist report | report-store-service | Store snapshot and analysis for later history and detail inspection | 
 | 7 | Review final report | User | Read score and recommendations in the dashboard | 
 
 > The flow remains a single automated journey. The only manual step is the user providing the URL.
@@ -90,7 +90,7 @@ flowchart LR
 |---------------------|------------------------|
 | Score repository quality from fetched signals | analyzer-service |
 | Produce human-readable recommendations and risk summary | analyzer-service |
-| Fall back to heuristic scoring if AI providers are unavailable | analyzer-service |
+| Enrich heuristic findings with AI insight when providers are available | analyzer-service |
 
 ### 2.5 Identify Resources
 
@@ -107,7 +107,7 @@ flowchart LR
 | Service Candidate | Capability | Resource | HTTP Method |
 |-------------------|------------|----------|-------------|
 | repo-fetcher-service | Inspect public repository | `/repos/inspect` | POST |
-| analyzer-service | Analyze repository snapshot | `/analyze` | POST |
+| analyzer-service | Analyze repository snapshot and enrich heuristic score | `/analyze` | POST |
 | analyzer-service | List analysis runs | `/analysis` | GET |
 | report-store-service | Create report | `/reports` | POST |
 | report-store-service | Read report history | `/reports` | GET |
@@ -118,7 +118,7 @@ flowchart LR
 | Candidate | Type (Utility / Microservice) | Justification |
 |-----------|-------------------------------|---------------|
 | GitHub API integration | Utility | External data acquisition, reusable across repository inspection scenarios |
-| OpenRouter/Gemini review engine | Utility | Cross-cutting AI analysis capability with provider fallback path |
+| OpenRouter/Gemini review engine | Utility | Cross-cutting AI insight capability layered on top of deterministic scoring |
 | Report persistence | Microservice | Owns historical data and comparison logic independently |
 
 ### 2.8 Service Composition Candidates
@@ -204,14 +204,15 @@ flowchart TD
 flowchart TD
     A[Receive analysis request] --> B{Snapshot present?}
     B -->|No| C[Return 4xx Error]
-    B -->|Yes| D{OpenRouter or Gemini key configured?}
-    D -->|Yes| E[Call AI provider API]
-    D -->|No| F[Use heuristic scoring]
-    E --> G{Valid JSON?}
-    G -->|Yes| H[(Save analysis run)]
-    G -->|No| F
-    F --> H
-    H --> I[Return analysis]
+    B -->|Yes| D[Run heuristic scoring]
+    D --> E{OpenRouter or Gemini key configured?}
+    E -->|Yes| F[Call AI provider API for insight]
+    E -->|No| G[Skip AI enrichment]
+    F --> H{Valid JSON?}
+    H -->|Yes| I[(Save analysis run)]
+    H -->|No| I
+    G --> I
+    I --> J[Return analysis]
 ```
 
 **report-store-service:**

@@ -83,7 +83,8 @@ e02-mid-project-148/
 - Check the total score and **Detailed score breakdown**
 - Confirm each contribution follows `round(raw * weight)`
 - Use **Raw / Weight / Contribution** fields to interpret each criterion step by step
-- Review report history and comparison panel
+- Review report history and expand each report card for detailed score and review data
+- Check the analyze performance panel for fetch/analyze latency metrics
 
 ---
 
@@ -100,7 +101,7 @@ docker compose down
 ---
 
 ## Notes
-- The analyzer falls back to heuristic scoring if OpenRouter and Gemini are both unavailable, while preserving the same output schema (`overall_score`, `breakdown`, `recommendations`, and `fallback_reason`).
+- The analyzer always computes the score with heuristics. OpenRouter and Gemini are only used for insight enrichment; if both are unavailable, the heuristic report is still returned with the same output schema (`overall_score`, `breakdown`, `recommendations`, and `fallback_reason`).
 
 ### Breakdown Field Meanings
 
@@ -115,7 +116,7 @@ Final score formula:
 ### How The Criteria Are Scored
 
 - **Heuristic mode**: uses fixed repository signals such as README length, LICENSE, tests, CI, Dockerfile, commits, contributors, open issues, and pull requests.
-- **AI provider mode (OpenRouter/Gemini)**: uses the same four rubric categories, but the model reads the repository snapshot and returns a JSON review using the prompt instructions.
+- **AI provider mode (OpenRouter/Gemini)**: reads the heuristic result plus the repository snapshot and returns insight, risks, and recommendations.
 - Both modes share the same final rubric weights: documentation `25%`, engineering `35%`, activity `20%`, maintainability `20%`.
 - The UI always shows raw score, weight, and contribution so you can see how the final score is formed.
 
